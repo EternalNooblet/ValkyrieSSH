@@ -37,15 +37,16 @@
   }
 
   const button =
-    'inline-flex items-center justify-center rounded-full px-7 py-2.5 text-sm font-medium transition ' +
-    'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus disabled:opacity-50';
+    'inline-flex max-w-full items-center justify-center rounded-full px-7 py-2.5 text-sm font-medium transition ' +
+    'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus disabled:opacity-50 ' +
+    'max-sm:px-4 max-sm:py-2 max-[480px]:px-2.5 max-[480px]:py-1.5 max-[480px]:text-xs max-[320px]:px-2';
 </script>
 
 <Modal label="Quit ValkyrieSSH?" onClose={cancel}>
-  <div class="space-y-3 px-5 py-4">
+  <div class="min-w-0 space-y-3 break-words px-5 py-4 max-sm:px-2 max-sm:py-2">
     <h2 class="text-sm font-semibold">Quit ValkyrieSSH?</h2>
     <p class="text-sm text-muted">{summary} will be closed.</p>
-    <label class="flex items-center gap-2 text-sm text-muted">
+    <label class="flex min-w-0 items-start gap-2 text-sm text-muted">
       <input type="checkbox" class="accent-accent" bind:checked={dontAsk} />
       Don't ask again
     </label>
@@ -58,7 +59,7 @@
         {isMac ? 'Keep running in the menu bar instead' : 'Keep running in the tray instead'}
       </button>
     {/if}
-    <div class="flex justify-end gap-2 pt-1">
+    <div class="flex flex-wrap justify-end gap-2 pt-1 max-[480px]:gap-1">
       <button
         bind:this={cancelButton}
         type="button"

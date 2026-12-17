@@ -114,3 +114,104 @@ textarea {
   background: var(--accent);
   color: var(--accent-fg);
 }
+
+/* Small-window support (down to the 100x100 Tauri minimum). The app shell is a
+   fixed viewport, so everything below keeps its min-width at zero and collapses
+   horizontal affordances into icon-first controls instead of letting the window
+   grow a scrollbar. */
+:root {
+  --rail-tiny: 4px;
+}
+
+@media (max-width: 767px) {
+  /* The sidebar becomes a quiet 4px rail regardless of its persisted open/collapsed
+     state. The state itself is preserved: resizing back restores the chosen width. */
+  .app-shell {
+    grid-template-columns: var(--rail-tiny) 1fr !important;
+  }
+  .app-sidebar {
+    padding-top: 0 !important;
+  }
+  .app-sidebar > * {
+    display: none !important;
+  }
+}
+
+/* Scale rem-based chrome slightly once the window is genuinely small, so dense
+   toolbars and modals keep fitting at phone widths and below the 240px mark. */
+@media (max-width: 480px) {
+  :root {
+    font-size: 15px;
+  }
+}
+@media (max-width: 320px) {
+  :root {
+    font-size: 13px;
+  }
+}
+@media (max-width: 240px) {
+  :root {
+    font-size: 11px;
+  }
+}
+@media (max-width: 160px) {
+  :root {
+    font-size: 10px;
+  }
+}
+
+/* Any simple modal body (a direct child div rather than a header/body/footer form)
+   scrolls inside the panel once the window gets short instead of being clipped. */
+.modal-panel > div {
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+/* Dialogs are the tightest surfaces: their fixed padding/mins are tuned for desktop
+   layouts, so clamp them inside the small-window breakpoints. */
+@media (max-width: 480px) {
+  [role='dialog'] * {
+    min-width: 0;
+  }
+  [role='dialog'] .px-5,
+  [role='dialog'] .px-4 {
+    padding-left: 0.5rem;
+    padding-right: 0.5rem;
+  }
+  [role='dialog'] .py-4,
+  [role='dialog'] .py-3\.5,
+  [role='dialog'] .py-3 {
+    padding-top: 0.5rem;
+    padding-bottom: 0.5rem;
+  }
+  [role='dialog'] .p-6,
+  [role='dialog'] .p-5,
+  [role='dialog'] .p-4 {
+    padding: 0.5rem;
+  }
+  [role='dialog'] .justify-end {
+    flex-wrap: wrap;
+  }
+  [role='dialog'] .gap-4 {
+    gap: 0.5rem;
+  }
+}
+@media (max-width: 320px) {
+  [role='dialog'] .px-5,
+  [role='dialog'] .px-4 {
+    padding-left: 0.375rem;
+    padding-right: 0.375rem;
+  }
+  [role='dialog'] .py-4,
+  [role='dialog'] .py-3\.5,
+  [role='dialog'] .py-3 {
+    padding-top: 0.375rem;
+    padding-bottom: 0.375rem;
+  }
+  [role='dialog'] .p-6,
+  [role='dialog'] .p-5,
+  [role='dialog'] .p-4 {
+    padding: 0.375rem;
+  }
+}

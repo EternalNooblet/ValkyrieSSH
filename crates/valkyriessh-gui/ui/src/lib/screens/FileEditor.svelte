@@ -171,16 +171,16 @@ async function save() {
   </div>
 {:else}
   <div class="flex h-full flex-col">
-    <div class="flex items-center justify-between border-b px-3 py-2">
-      <div class="flex items-center gap-2">
-        <span class="font-medium">{tab.name}</span>
+    <div class="flex min-w-0 flex-wrap items-center justify-between gap-1 border-b px-3 py-2 max-sm:px-2 max-sm:py-1">
+      <div class="flex min-w-0 flex-1 items-center gap-2">
+        <span class="min-w-0 truncate font-medium">{tab.name}</span>
         {#if tab.dirty}
-          <span class="text-xs text-amber-500">● Modified</span>
+          <span class="shrink-0 text-xs text-amber-500 max-[480px]:hidden">● Modified</span>
         {/if}
       </div>
 
       <button
-        class="rounded border px-3 py-1 text-sm"
+        class="shrink-0 rounded border px-3 py-1 text-sm max-sm:px-2 max-sm:py-0.5 max-sm:text-xs"
         onclick={save}
         disabled={!tab.dirty || tab.saving}
       >
@@ -189,7 +189,7 @@ async function save() {
     </div>
 
     {#if tab.error}
-      <div class="border-b bg-red-50 px-3 py-2 text-sm text-red-700">
+      <div class="break-words border-b bg-red-50 px-3 py-2 text-sm text-red-700 max-sm:px-2 max-sm:py-1">
         {tab.error}
       </div>
     {/if}
@@ -203,15 +203,15 @@ async function save() {
 	{/if}
       </div>
     {:else}
-      <div class="flex flex-1 overflow-hidden font-mono text-sm">
-        <div class="select-none border-r bg-muted/30 px-2 py-3 text-right text-muted-foreground">
+      <div class="flex min-w-0 flex-1 overflow-hidden font-mono text-sm">
+        <div class="select-none border-r bg-muted/30 px-2 py-3 text-right text-muted-foreground max-[320px]:hidden">
           {#each Array(lines) as _, i}
             <div class="h-5">{i + 1}</div>
           {/each}
         </div>
 
 <textarea
-  class="flex-1 resize-none border-0 bg-transparent p-3 outline-none"
+  class="min-w-0 flex-1 resize-none border-0 bg-transparent p-3 outline-none max-sm:p-2"
   spellcheck="false"
   value={tab.content}
   oninput={(e) => update((e.target as HTMLTextAreaElement).value)}

@@ -67,16 +67,16 @@
 </script>
 
 <Modal label="Compare and sync directories" {onClose}>
-  <div class="w-full max-w-xl space-y-4 px-5 py-4">
-    <div class="flex flex-wrap items-center justify-between gap-2 border-b border-default pb-3">
-      <div>
+  <div class="w-full min-w-0 max-w-xl space-y-4 px-5 py-4 max-sm:space-y-3 max-sm:px-2 max-sm:py-2 max-[320px]:px-1.5">
+    <div class="flex min-w-0 flex-wrap items-center justify-between gap-2 border-b border-default pb-3 max-sm:gap-1 max-sm:pb-2">
+      <div class="min-w-0 break-words">
         <h2 class="text-sm font-semibold text-fg">Directory Compare &amp; One-Way Sync</h2>
         <p class="text-xs text-muted">Dry-run diff preview. Target-only files are never deleted.</p>
       </div>
-      <div class="flex items-center gap-1">
+      <div class="flex min-w-0 max-w-full flex-wrap items-center gap-1 max-[480px]:gap-0.5">
         <button
           type="button"
-          class="rounded px-2.5 py-1 text-xs font-medium transition {direction === 'localToRemote'
+          class="max-w-full rounded px-2.5 py-1 text-xs font-medium transition max-[480px]:whitespace-normal max-[480px]:px-1.5 max-[480px]:py-0.5 max-[480px]:text-[10px] {direction === 'localToRemote'
             ? 'bg-accent text-accent-fg'
             : 'bg-surface-inset text-muted hover:text-fg'}"
           onclick={() => (direction = 'localToRemote')}
@@ -85,7 +85,7 @@
         </button>
         <button
           type="button"
-          class="rounded px-2.5 py-1 text-xs font-medium transition {direction === 'remoteToLocal'
+          class="max-w-full rounded px-2.5 py-1 text-xs font-medium transition max-[480px]:whitespace-normal max-[480px]:px-1.5 max-[480px]:py-0.5 max-[480px]:text-[10px] {direction === 'remoteToLocal'
             ? 'bg-accent text-accent-fg'
             : 'bg-surface-inset text-muted hover:text-fg'}"
           onclick={() => (direction = 'remoteToLocal')}
@@ -95,7 +95,7 @@
       </div>
     </div>
 
-    <div class="grid grid-cols-2 gap-2 rounded-lg bg-surface-inset p-2.5 text-[11px]">
+    <div class="grid grid-cols-2 gap-2 rounded-lg bg-surface-inset p-2.5 text-[11px] max-[480px]:grid-cols-1 max-[480px]:gap-1.5 max-[480px]:p-2">
       <div class="min-w-0">
         <div class="uppercase text-faint">Local</div>
         <div class="truncate font-mono text-fg" title={localPath}>{localPath}</div>
@@ -111,21 +111,21 @@
         {error}
       </div>
     {:else if plan}
-      <div class="grid grid-cols-4 gap-2 text-center text-xs">
-        <div class="rounded bg-surface-inset px-2 py-1.5">
-          <div class="text-[10px] uppercase text-faint">New</div>
+      <div class="grid grid-cols-4 gap-2 text-center text-xs max-sm:grid-cols-2 max-[320px]:grid-cols-1 max-[480px]:gap-1.5">
+        <div class="min-w-0 rounded bg-surface-inset px-2 py-1.5 max-[480px]:px-1">
+          <div class="break-words text-[10px] uppercase text-faint">New</div>
           <div class="font-mono font-semibold text-status-ok">{plan.newCount}</div>
         </div>
-        <div class="rounded bg-surface-inset px-2 py-1.5">
-          <div class="text-[10px] uppercase text-faint">Changed</div>
+        <div class="min-w-0 rounded bg-surface-inset px-2 py-1.5 max-[480px]:px-1">
+          <div class="break-words text-[10px] uppercase text-faint">Changed</div>
           <div class="font-mono font-semibold text-status-warn">{plan.changedCount}</div>
         </div>
-        <div class="rounded bg-surface-inset px-2 py-1.5">
-          <div class="text-[10px] uppercase text-faint">Unchanged</div>
+        <div class="min-w-0 rounded bg-surface-inset px-2 py-1.5 max-[480px]:px-1">
+          <div class="break-words text-[10px] uppercase text-faint">Unchanged</div>
           <div class="font-mono font-semibold text-muted">{plan.unchangedCount}</div>
         </div>
-        <div class="rounded bg-surface-inset px-2 py-1.5">
-          <div class="text-[10px] uppercase text-faint">Target only</div>
+        <div class="min-w-0 rounded bg-surface-inset px-2 py-1.5 max-[480px]:px-1">
+          <div class="break-words text-[10px] uppercase text-faint">Target only</div>
           <div class="font-mono font-semibold text-faint">{plan.targetOnlyCount}</div>
         </div>
       </div>
@@ -135,12 +135,12 @@
           No files to compare in the current directories.
         </p>
       {:else}
-        <ul class="max-h-56 space-y-1 overflow-y-auto rounded-lg bg-surface-inset p-2 text-xs">
+        <ul class="max-h-56 space-y-1 overflow-y-auto rounded-lg bg-surface-inset p-2 text-xs max-sm:max-h-40 max-[480px]:p-1.5">
           {#each plan.entries as entry (entry.relativePath)}
-            <li class="flex items-center justify-between gap-2 rounded bg-surface px-2.5 py-1.5">
-              <span class="truncate font-mono text-fg">{entry.relativePath}</span>
+            <li class="flex min-w-0 flex-wrap items-center justify-between gap-2 rounded bg-surface px-2.5 py-1.5 max-[480px]:gap-1 max-[480px]:px-1.5 max-[480px]:py-1">
+              <span class="min-w-0 flex-1 truncate font-mono text-fg">{entry.relativePath}</span>
               <span
-                class="shrink-0 rounded px-1.5 py-0.5 text-[10px] font-semibold uppercase {entry.kind === 'new'
+                class="max-w-full shrink-0 whitespace-normal rounded px-1.5 py-0.5 text-[10px] font-semibold uppercase max-[320px]:px-1 {entry.kind === 'new'
                   ? 'bg-status-ok/15 text-status-ok'
                   : entry.kind === 'changed'
                     ? 'bg-status-warn/15 text-status-warn'
@@ -156,22 +156,22 @@
       {/if}
 
       {#if plan.changedCount > 0}
-        <div class="space-y-2 rounded-lg border border-status-warn/40 bg-status-warn/10 px-3 py-2.5 text-xs">
-          <label class="flex cursor-pointer items-center gap-2 text-fg">
-            <input type="checkbox" bind:checked={includeChanged} />
-            <span>Include {plan.changedCount} changed file{plan.changedCount === 1 ? '' : 's'} (overwrite target)</span>
+        <div class="min-w-0 space-y-2 rounded-lg border border-status-warn/40 bg-status-warn/10 px-3 py-2.5 text-xs max-sm:px-2">
+          <label class="flex min-w-0 cursor-pointer items-start gap-2 text-fg">
+            <input class="shrink-0" type="checkbox" bind:checked={includeChanged} />
+            <span class="min-w-0 break-words">Include {plan.changedCount} changed file{plan.changedCount === 1 ? '' : 's'} (overwrite target)</span>
           </label>
           {#if includeChanged}
-            <label class="flex cursor-pointer items-center gap-2 font-medium text-status-warn">
-              <input type="checkbox" bind:checked={overwriteConfirmed} />
-              <span>I confirm overwriting {plan.changedCount} existing file{plan.changedCount === 1 ? '' : 's'} on the target.</span>
+            <label class="flex min-w-0 cursor-pointer items-start gap-2 font-medium text-status-warn">
+              <input class="shrink-0" type="checkbox" bind:checked={overwriteConfirmed} />
+              <span class="min-w-0 break-words">I confirm overwriting {plan.changedCount} existing file{plan.changedCount === 1 ? '' : 's'} on the target.</span>
             </label>
           {/if}
         </div>
       {/if}
     {/if}
 
-    <div class="flex justify-end gap-2">
+    <div class="flex flex-wrap justify-end gap-2 max-[480px]:gap-1">
       <Button variant="ghost" onclick={onClose}>Cancel</Button>
       <Button
         variant="primary"

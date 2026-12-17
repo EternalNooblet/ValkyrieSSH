@@ -26,11 +26,11 @@
 </script>
 
 <Modal label={rerun ? 'Turn off password login' : 'Set up key login'} onClose={onCancel}>
-  <div class="space-y-3 px-5 py-4">
-    <h2 class="text-sm font-semibold">
+  <div class="min-w-0 space-y-3 break-words px-5 py-4 max-sm:space-y-2 max-sm:px-2 max-sm:py-2 max-[320px]:px-1.5">
+    <h2 class="break-words text-sm font-semibold">
       {rerun ? `Turn off password login on ${host.name}?` : `Set up key login for ${host.name}?`}
     </h2>
-    <ul class="list-disc space-y-1.5 pl-5 text-sm text-muted">
+    <ul class="list-disc space-y-1.5 pl-5 break-words text-sm text-muted max-[480px]:space-y-1 max-[480px]:pl-4">
       {#if rerun}
         <li>
           Reuse the login key ValkyrieSSH made before, or create it again if it is gone:
@@ -52,11 +52,11 @@
         can use sudo without a password. A backup of the server's SSH settings is kept.
       </li>
     </ul>
-    <p class="text-xs text-faint">
+    <p class="break-words text-xs text-faint">
       Password login is turned off only after the new key is tested. Keep the key file: if
       you lose it, you'll need your hosting provider's console to get back in.
     </p>
-    <div class="flex justify-end gap-2 pt-1" bind:this={actions}>
+    <div class="flex flex-wrap justify-end gap-2 pt-1 max-sm:pt-0 max-[480px]:gap-1" bind:this={actions}>
       <Button variant="ghost" onclick={onCancel}>Cancel</Button>
       <Button variant="primary" onclick={onConfirm}>
         {rerun ? 'Turn off password login' : 'Set up key login'}

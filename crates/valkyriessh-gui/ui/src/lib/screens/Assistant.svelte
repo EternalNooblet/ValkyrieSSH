@@ -211,9 +211,9 @@
   }
 </script>
 
-<section class="flex h-full flex-col px-6 pb-6 pt-3">
-  <div class="mb-4 flex items-center gap-3">
-    <h1 class="text-lg font-semibold tracking-tight">AI Assistant</h1>
+<section class="flex h-full min-w-0 flex-col px-6 pb-6 pt-3 max-md:px-3 max-sm:px-2 max-[480px]:px-1 max-[320px]:px-0.5 max-sm:pb-4 max-sm:pt-2">
+  <div class="mb-4 flex min-w-0 flex-wrap items-center gap-3 max-sm:mb-3 max-sm:gap-2">
+    <h1 class="min-w-0 truncate text-lg font-semibold tracking-tight max-sm:text-base">AI Assistant</h1>
     {#if $assistant.health !== null}
       {@const h = $assistant.health}
       <Chip variant={usable ? 'solid' : 'outline'}>
@@ -228,16 +228,17 @@
         <Chip variant="outline">{caps.timeoutSecs}s timeout · {caps.maxOutputTokens} max tokens</Chip>
       {/if}
     {/if}
-    <div class="ml-auto flex items-center gap-1.5">
+    <div class="ml-auto flex max-w-full flex-wrap items-center justify-end gap-1.5 max-sm:gap-1 max-[480px]:ml-0 max-[480px]:w-full max-[480px]:justify-start">
       {#if $assistant.messages.length > 0}
         <Button variant="ghost" title="Clear conversation" onclick={() => assistant.clearMessages()}>
-          Clear
+          <Icon name="trash" size={14} />
+          <span class="max-sm:sr-only">Clear</span>
         </Button>
       {/if}
       {#if usable}
         <button
           type="button"
-          class="grid h-9 w-9 place-items-center rounded-full text-muted transition hover:bg-surface-inset hover:text-fg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"
+          class="grid h-9 w-9 place-items-center rounded-full text-muted transition hover:bg-surface-inset hover:text-fg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus max-[480px]:h-8 max-[480px]:w-8 max-[320px]:h-7 max-[320px]:w-7"
           title={settingsOpen ? 'Close provider settings' : 'Edit provider settings'}
           aria-label={settingsOpen ? 'Close provider settings' : 'Edit provider settings'}
           onclick={() => toggleSettings()}
@@ -247,7 +248,7 @@
       {/if}
       <button
         type="button"
-        class="grid h-9 w-9 place-items-center rounded-full text-muted transition hover:bg-surface-inset hover:text-fg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"
+        class="grid h-9 w-9 place-items-center rounded-full text-muted transition hover:bg-surface-inset hover:text-fg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus max-[480px]:h-8 max-[480px]:w-8 max-[320px]:h-7 max-[320px]:w-7"
         title="Refresh assistant status"
         aria-label="Refresh assistant status"
         onclick={() => void assistant.refreshHealth()}
@@ -261,7 +262,7 @@
   {#if $assistant.health?.privacyWarning !== null && $assistant.health?.privacyWarning !== undefined}
     <div
       role="alert"
-      class="mb-3 rounded-lg border border-status-warn/40 bg-status-warn/10 px-4 py-2.5 text-sm text-status-warn"
+      class="mb-3 break-words rounded-lg border border-status-warn/40 bg-status-warn/10 px-4 py-2.5 text-sm text-status-warn max-sm:px-2 max-sm:py-2"
     >
       {$assistant.health.privacyWarning}
     </div>
@@ -270,7 +271,7 @@
   <!-- Clearly-disabled state while `[ai]` is off or unconfigured (default posture). -->
   {#if !usable || settingsOpen}
     {#if $assistant.health === null || !$assistant.health.enabled}
-      <div role="status" class="mb-3 rounded-lg border border-default bg-surface-inset px-4 py-2.5 text-sm text-muted">
+      <div role="status" class="mb-3 break-words rounded-lg border border-default bg-surface-inset px-4 py-2.5 text-sm text-muted max-sm:px-2 max-sm:py-2">
         {disabledReason()}
       </div>
     {/if}
@@ -278,7 +279,7 @@
     <!-- Deterministic built-in help (issue 107): every check is local and needs no
          model, so this replaces the bare "no model" error in the unconfigured state. -->
     {#if $assistant.health !== null && $assistant.health.enabled && $assistant.health.capabilities === null}
-      <div role="status" class="mb-3 rounded-lg border border-default bg-surface-inset px-4 py-3 text-sm">
+      <div role="status" class="mb-3 min-w-0 break-words rounded-lg border border-default bg-surface-inset px-4 py-3 text-sm max-sm:px-2 max-sm:py-2">
         <p class="font-medium">Built-in checks — no model required</p>
         {#if $assistant.diagnostics !== null}
           <ul class="mt-1.5 space-y-0.5 text-muted">
@@ -304,42 +305,42 @@
          is disabled or unconfigured, and reopenable over a live one via the header gear
          (issue 148). The optional key goes to its own secure store — this panel never
          receives, pre-fills, or displays a stored value. -->
-    <div class="mb-3 rounded-lg border border-default bg-surface p-4">
+    <div class="mb-3 min-w-0 rounded-lg border border-default bg-surface p-4 max-sm:p-2">
       <p class="text-sm font-medium">Provider settings</p>
-      <div class="mt-3 grid gap-3 sm:grid-cols-2">
+      <div class="mt-3 grid min-w-0 gap-3 sm:grid-cols-2 max-[480px]:gap-2">
         <label class="flex items-center gap-2 text-sm text-muted">
           <input type="checkbox" bind:checked={settingsEnabled} class="h-4 w-4 accent-current" />
           Enable assistant
         </label>
-        <label class="flex flex-col gap-1 text-sm text-muted">
+        <label class="flex min-w-0 flex-col gap-1 text-sm text-muted">
           Model
           <input
             type="text"
             bind:value={settingsModel}
             placeholder="e.g. llama3"
-            class="rounded-md border border-default bg-surface px-2.5 py-1.5 text-sm text-fg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"
+            class="w-full min-w-0 rounded-md border border-default bg-surface px-2.5 py-1.5 text-sm text-fg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus max-[320px]:px-1.5"
           />
         </label>
-        <label class="flex flex-col gap-1 text-sm text-muted">
+        <label class="flex min-w-0 flex-col gap-1 text-sm text-muted">
           Endpoint URL
           <input
             type="text"
             bind:value={settingsEndpoint}
             placeholder="http://127.0.0.1:8080/v1"
-            class="rounded-md border border-default bg-surface px-2.5 py-1.5 text-sm text-fg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"
+            class="w-full min-w-0 rounded-md border border-default bg-surface px-2.5 py-1.5 text-sm text-fg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus max-[320px]:px-1.5"
           />
         </label>
-        <div class="grid grid-cols-2 gap-3">
-          <label class="flex flex-col gap-1 text-sm text-muted">
+        <div class="grid min-w-0 grid-cols-2 gap-3 max-[480px]:grid-cols-1 max-[480px]:gap-2">
+          <label class="flex min-w-0 flex-col gap-1 text-sm text-muted">
             Timeout (s)
             <input
               type="number"
               min="5"
               max="300"
               bind:value={settingsTimeoutSecs}
-              class="rounded-md border border-default bg-surface px-2.5 py-1.5 text-sm text-fg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"
+              class="w-full min-w-0 rounded-md border border-default bg-surface px-2.5 py-1.5 text-sm text-fg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus max-[320px]:px-1.5"
             />
-            <span class="text-xs">{TIMEOUT_HINT}</span>
+            <span class="break-words text-xs">{TIMEOUT_HINT}</span>
           </label>
           <label class="flex flex-col gap-1 text-sm text-muted">
             Max tokens
@@ -348,9 +349,9 @@
               min="64"
               max="8192"
               bind:value={settingsMaxTokens}
-              class="rounded-md border border-default bg-surface px-2.5 py-1.5 text-sm text-fg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"
+              class="w-full min-w-0 rounded-md border border-default bg-surface px-2.5 py-1.5 text-sm text-fg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus max-[320px]:px-1.5"
             />
-            <span class="text-xs">{TOKENS_HINT}</span>
+            <span class="break-words text-xs">{TOKENS_HINT}</span>
           </label>
         </div>
         <label class="flex flex-col gap-1 text-sm text-muted sm:col-span-2">
@@ -361,12 +362,12 @@
             placeholder={apiKeyConfigured ? 'Key configured — enter to replace' : 'Leave empty for keyless endpoints'}
             autocomplete="off"
             spellcheck="false"
-            class="rounded-md border border-default bg-surface px-2.5 py-1.5 text-sm text-fg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"
+            class="w-full min-w-0 rounded-md border border-default bg-surface px-2.5 py-1.5 text-sm text-fg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus max-[320px]:px-1.5"
           />
-          <span class="text-xs">Stored outside config.toml with owner-only permissions; sent only as a Bearer header, never logged or shown again.</span>
+          <span class="break-words text-xs">Stored outside config.toml with owner-only permissions; sent only as a Bearer header, never logged or shown again.</span>
         </label>
       </div>
-      <div class="mt-3 flex items-center gap-2">
+      <div class="mt-3 flex min-w-0 flex-wrap items-center gap-2 max-[480px]:gap-1">
         <Button variant="primary" onclick={() => void saveSettings()}>Save</Button>
         <Button variant="secondary" disabled={testing} onclick={() => void runConnectionTest()}>
           {testing ? 'Testing…' : 'Test connection'}
@@ -405,7 +406,7 @@
       {/if}
       <!-- Data-retention disclosure: local-only is the default; a remote endpoint is
            an explicit opt-in that sends prompts off this machine. -->
-      <p class="mt-3 border-t border-default pt-2 text-xs text-muted">
+      <p class="mt-3 break-words border-t border-default pt-2 text-xs text-muted">
         Data retention: everything stays on this machine by default — chat only leaves it when you
         point the endpoint at a remote provider, which is an explicit opt-in flagged above. An
         optional API key (issue 149) may be set above: it is stored outside config.toml with
@@ -418,7 +419,7 @@
   <!-- Transcript -->
   <div
     bind:this={transcriptEl}
-    class="min-h-0 flex-1 space-y-3 overflow-y-auto rounded-lg border border-default bg-surface-inset/40 p-4"
+    class="min-h-0 min-w-0 flex-1 space-y-3 overflow-y-auto rounded-lg border border-default bg-surface-inset/40 p-4 max-sm:space-y-2 max-sm:p-2 max-[320px]:p-1.5"
     aria-label="Conversation"
   >
     {#if $assistant.messages.length === 0}
@@ -430,7 +431,7 @@
     {#each $assistant.messages as msg, i (i)}
       <div class="flex {msg.role === 'user' ? 'justify-end' : 'justify-start'}">
         <div
-          class="max-w-[80%] rounded-lg px-3.5 py-2 text-sm"
+          class="max-w-[80%] min-w-0 break-words rounded-lg px-3.5 py-2 text-sm max-[480px]:max-w-full max-[480px]:px-2 max-[480px]:py-1.5"
           class:bg-accent={msg.role === 'user'}
           class:text-accent-fg={msg.role === 'user'}
           class:border={msg.role === 'assistant'}
@@ -454,8 +455,8 @@
        per-row approval, and the backend re-validates against the live config at apply
        time, so anything that drifted since review is refused. -->
   {#if $assistant.proposals.length > 0 || $assistant.proposalsError !== null}
-    <div class="mt-3 rounded-lg border border-default bg-surface p-4" aria-label="Proposed changes">
-      <div class="flex items-center gap-2">
+    <div class="mt-3 min-w-0 rounded-lg border border-default bg-surface p-4 max-sm:p-2" aria-label="Proposed changes">
+      <div class="flex min-w-0 flex-wrap items-center gap-2">
         <p class="text-sm font-medium">Proposed changes</p>
         {#if $assistant.proposals.length > 0}
           <Chip variant="outline">review only</Chip>
@@ -496,7 +497,7 @@
                 <p role="alert" class="mt-1 text-xs text-status-crit">{row.error}</p>
               {/if}
               {#if row.status === 'review' || row.status === 'failed'}
-                <div class="mt-2 flex items-center gap-2">
+                <div class="mt-2 flex min-w-0 flex-wrap items-center gap-2">
                   {#if row.dto.valid && row.dto.proposedValue !== null}
                     <Button variant="secondary" onclick={() => void assistant.approveProposal(i)}>Approve</Button>
                   {/if}
@@ -512,7 +513,7 @@
 
   <!-- Typed refusal from the last turn, switched on `kind`. -->
   {#if $assistant.failure !== null}
-    <div role="alert" class="mt-3 rounded-lg border border-status-crit/40 bg-status-crit/10 px-4 py-2.5 text-sm">
+    <div role="alert" class="mt-3 min-w-0 break-words rounded-lg border border-status-crit/40 bg-status-crit/10 px-4 py-2.5 text-sm max-sm:px-2 max-sm:py-2">
       <span class="font-medium text-status-crit">{failureHeadline[$assistant.failure.kind]}</span>
       <span class="text-muted"> — {$assistant.failure.message}</span>
     </div>
@@ -520,7 +521,7 @@
 
   <!-- Composer -->
   <form
-    class="mt-3 flex items-end gap-2"
+    class="mt-3 flex min-w-0 items-end gap-2 max-[480px]:flex-col max-[480px]:items-stretch max-[480px]:gap-1"
     onsubmit={(e) => {
       e.preventDefault();
       submit();
@@ -533,9 +534,9 @@
       onkeydown={onKeydown}
       placeholder={usable ? 'Describe your SSH problem…' : 'Assistant disabled — see status above'}
       aria-label="Message the assistant"
-      class="min-h-0 flex-1 resize-none rounded-lg border border-default bg-surface px-3.5 py-2.5 text-sm text-fg placeholder:text-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus disabled:cursor-not-allowed disabled:opacity-50"
+      class="min-h-0 min-w-0 flex-1 resize-none rounded-lg border border-default bg-surface px-3.5 py-2.5 text-sm text-fg placeholder:text-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus disabled:cursor-not-allowed disabled:opacity-50 max-sm:px-2 max-sm:py-2"
     ></textarea>
-    <Button variant="primary" type="submit" disabled={!usable || $assistant.pending} title="Send message">
+    <Button variant="primary" type="submit" disabled={!usable || $assistant.pending} title="Send message" class="max-[480px]:w-full">
       Send
     </Button>
   </form>

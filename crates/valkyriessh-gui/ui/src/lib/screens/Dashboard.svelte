@@ -523,38 +523,43 @@
     dialog = null;
   }
   const actionBtn =
-    'inline-flex items-center gap-1.5 rounded-lg border border-default bg-surface-inset/80 px-3 py-1.5 ' +
+    'inline-flex max-w-full items-center gap-1.5 rounded-lg border border-default bg-surface-inset/80 px-3 py-1.5 ' +
     'text-xs font-medium text-fg transition hover:border-accent/60 hover:bg-accent/15 hover:text-accent ' +
-    'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus';
+    'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus ' +
+    'max-sm:px-2 max-sm:py-1 max-[480px]:px-1.5 max-[320px]:px-1 max-[320px]:gap-1';
   // Shared pill used by the header/empty-state "Add host" and the per-card quick actions.
   const pill =
-    'inline-flex items-center gap-1.5 rounded-full border border-default px-2.5 py-1 text-xs ' +
+    'inline-flex max-w-full items-center gap-1.5 rounded-full border border-default px-2.5 py-1 text-xs ' +
     'font-medium text-muted transition hover:border-strong hover:bg-accent hover:text-accent-fg ' +
-    'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus';
+    'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus ' +
+    'max-sm:px-2 max-[480px]:px-1.5 max-[320px]:px-1 max-[320px]:py-0.5 max-[320px]:gap-1';
   const iconBtn =
     'grid h-7 w-7 place-items-center rounded-lg text-muted transition hover:bg-surface-inset ' +
-    'hover:text-fg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus';
+    'hover:text-fg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus ' +
+    'max-sm:opacity-100 max-[480px]:h-6 max-[480px]:w-6 max-[320px]:h-5 max-[320px]:w-5';
   const roundBtn =
     'grid h-8 w-8 shrink-0 place-items-center rounded-full border border-default text-muted transition ' +
     'hover:border-strong hover:bg-accent hover:text-accent-fg ' +
-    'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus';
+    'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus ' +
+    'max-sm:h-7 max-sm:w-7 max-[320px]:h-6 max-[320px]:w-6';
   const seg =
-    'rounded-lg px-3 py-1.5 text-sm transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus';
+    'rounded-lg px-3 py-1.5 text-sm transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus ' +
+    'max-[480px]:px-2 max-[480px]:py-1 max-[480px]:text-xs max-[320px]:px-1';
   const segState = (active: boolean): string =>
     active ? 'bg-accent text-accent-fg' : 'text-muted hover:bg-surface-inset hover:text-fg';
   const search =
-    'min-w-0 rounded-full bg-surface-inset py-1.5 text-sm text-fg outline-none transition-all duration-200 ' +
+    'min-w-0 max-w-full rounded-full bg-surface-inset py-1.5 text-sm text-fg outline-none transition-all duration-200 ' +
     'placeholder:text-faint focus-visible:ring-2 focus-visible:ring-focus';
 </script>
 
 <svelte:window onkeydown={onKeydown} onpointerdown={onPointerDown} />
 
-<section class="min-h-full px-6 pb-8 pt-3">
-  <div class="mb-5 flex items-center gap-3">
-    <h1 class="text-lg font-semibold tracking-tight">{tr('dashboard.title')}</h1>
-    <div class="ml-auto flex items-center gap-2">
+<section class="min-h-full min-w-0 px-6 pb-8 pt-3 max-md:px-3 max-sm:px-2 max-[480px]:px-1 max-[320px]:px-0.5 max-sm:pb-4 max-sm:pt-2">
+  <div class="mb-5 flex min-w-0 flex-wrap items-center gap-3 max-sm:mb-3 max-sm:gap-2">
+    <h1 class="min-w-0 truncate text-lg font-semibold tracking-tight max-sm:text-base">{tr('dashboard.title')}</h1>
+    <div class="ml-auto flex min-w-0 max-w-full flex-wrap items-center justify-end gap-2 max-sm:gap-1 max-[480px]:ml-0 max-[480px]:w-full max-[480px]:justify-start">
       <!-- Host search: a round toggle that slides a live filter field out to its left. -->
-      <div class="flex items-center">
+      <div class="flex min-w-0 max-w-full items-center">
         <input
           bind:this={searchInput}
           bind:value={query}
@@ -563,7 +568,7 @@
           aria-label="Search hosts"
           disabled={!searchOpen}
           class="{search} {searchOpen
-            ? 'mr-2 w-52 px-3 opacity-100'
+            ? 'mr-2 w-52 px-3 opacity-100 max-sm:w-40 max-sm:px-2 max-[480px]:mr-1 max-[480px]:w-20 max-[480px]:px-1.5 max-[320px]:w-14 max-[320px]:px-1'
             : 'pointer-events-none w-0 px-0 opacity-0'}"
           onkeydown={(e) => {
             if (e.key === 'Escape') toggleSearch();
@@ -602,13 +607,13 @@
             role="dialog"
             aria-label="View options"
             tabindex="-1"
-            class="absolute right-0 top-10 z-20 w-72 space-y-4 rounded-2xl border border-default bg-surface-raised p-4 shadow-soft"
+            class="absolute right-0 top-10 z-20 w-72 max-w-[calc(100vw-1rem)] space-y-4 rounded-2xl border border-default bg-surface-raised p-4 shadow-soft max-sm:top-9 max-sm:w-60 max-sm:space-y-3 max-sm:p-3 max-[480px]:fixed max-[480px]:inset-x-1 max-[480px]:top-8 max-[480px]:w-auto max-[480px]:max-h-[calc(100dvh-2.5rem)] max-[480px]:overflow-y-auto max-[480px]:space-y-2 max-[480px]:p-2"
             onfocusout={(e) => {
               const next = e.relatedTarget as Node | null;
               if (next && !viewPanel?.contains(next) && next !== viewButton) closeView(false);
             }}
           >
-            <div class="flex items-center justify-between gap-4">
+            <div class="flex items-center justify-between gap-4 max-[480px]:flex-wrap max-[480px]:gap-2">
               <div class="min-w-0">
                 <p class="text-sm">Group by tag</p>
                 <p class="text-xs text-muted">Each host goes under its first tag.</p>
@@ -631,7 +636,7 @@
                 ></span>
               </button>
             </div>
-            <div class="flex items-center justify-between gap-4 border-t border-default pt-4">
+            <div class="flex items-center justify-between gap-4 border-t border-default pt-4 max-[480px]:flex-wrap max-[480px]:gap-2 max-[480px]:pt-2">
               <div class="min-w-0">
                 <p class="text-sm">Online only</p>
                 <p class="text-xs text-muted">Hide offline and connecting hosts.</p>
@@ -654,9 +659,9 @@
               </button>
             </div>
             {#if hiddenCount > 0}
-              <div class="flex items-center justify-between gap-2 border-t border-default pt-4 text-xs">
-                <span class="text-muted">{hiddenCount} hidden host{hiddenCount === 1 ? '' : 's'}</span>
-                <div class="flex items-center gap-2">
+              <div class="flex flex-wrap items-center justify-between gap-2 border-t border-default pt-4 text-xs max-[480px]:pt-2">
+                <span class="min-w-0 truncate text-muted">{hiddenCount} hidden host{hiddenCount === 1 ? '' : 's'}</span>
+                <div class="flex flex-wrap items-center gap-2">
                   <button
                     type="button"
                     class="text-accent hover:underline"
@@ -677,13 +682,13 @@
                 </div>
               </div>
             {/if}
-            <div class="border-t border-default pt-4">
+            <div class="border-t border-default pt-4 max-[480px]:pt-2">
               <p id="dashboard-sort-label" class="mb-2 text-sm">Sort</p>
               <div
                 role="radiogroup"
                 aria-labelledby="dashboard-sort-label"
                 tabindex="-1"
-                class="flex gap-1 rounded-xl bg-surface-inset p-1"
+                class="flex flex-wrap gap-1 rounded-xl bg-surface-inset p-1"
                 onkeydown={onSortKey}
               >
                 {#each SORTS as option (option.id)}
@@ -719,28 +724,36 @@
           <Icon name="refresh" size={15} />
         </span>
       </button>
-      <button type="button" class={pill} onclick={() => (dialog = { kind: 'add' })}>
+      <button
+        type="button"
+        class={pill}
+        title="Add host"
+        aria-label="Add host"
+        onclick={() => (dialog = { kind: 'add' })}
+      >
         <Icon name="plus" size={13} />
-        Add host
+        <span class="max-sm:sr-only">Add host</span>
       </button>
       <button
         type="button"
         class={pill}
         title="Import hosts from a PuTTY saved-session export"
+        aria-label="Import PuTTY"
         onclick={() => (dialog = { kind: 'putty' })}
       >
-        Import PuTTY
+        <Icon name="download" size={13} />
+        <span class="max-sm:sr-only">Import PuTTY</span>
       </button>
     </div>
   </div>
 
   {#if tags.length > 0}
-    <div class="mb-4 flex flex-wrap items-center gap-1.5" role="group" aria-label="Filter hosts by tag">
+    <div class="mb-4 flex min-w-0 flex-wrap items-center gap-1.5 max-sm:mb-3" role="group" aria-label="Filter hosts by tag">
       {#each tags as tag (tag)}
         {@const on = selectedTags.has(tag)}
         <button
           type="button"
-          class="inline-flex items-center rounded-full border px-2.5 py-1 text-xs font-medium transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus {on
+          class="inline-flex max-w-full items-center truncate rounded-full border px-2.5 py-1 text-xs font-medium transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus max-[320px]:px-1.5 max-[320px]:text-[10px] {on
             ? 'border-accent bg-accent text-accent-fg'
             : 'border-default text-muted hover:border-strong hover:bg-surface-inset hover:text-fg'}"
           aria-pressed={on}
@@ -765,16 +778,16 @@
   {/if}
 
   {#if $serverCards.length === 0}
-    <div class="flex flex-col items-center justify-center gap-2 py-20 text-center">
+    <div class="flex flex-col items-center justify-center gap-2 py-20 text-center max-sm:py-8 max-[480px]:py-4">
       <p class="font-medium">No servers yet</p>
       <p class="text-sm text-muted">Add a host, or import one from your SSH config, to see it here.</p>
-      <button type="button" class="{pill} mt-2" onclick={() => (dialog = { kind: 'add' })}>
+      <button type="button" class="{pill} mt-2" title="Add host" aria-label="Add host" onclick={() => (dialog = { kind: 'add' })}>
         <Icon name="plus" size={13} />
-        Add host
+        <span class="max-sm:sr-only">Add host</span>
       </button>
     </div>
   {:else if visibleCards.length === 0}
-    <div class="flex flex-col items-center justify-center gap-2 py-20 text-center">
+    <div class="flex flex-col items-center justify-center gap-2 py-20 text-center max-sm:py-8 max-[480px]:py-4">
       <p class="text-sm text-muted">
         {#if query.trim() !== ''}
           No hosts match “{query}”.
@@ -813,7 +826,7 @@
           <div
             id="dashboard-section-{g}"
             data-cards
-            class="{open ? 'grid' : 'hidden'} gap-4 [grid-template-columns:repeat(auto-fill,minmax(min(24rem,100%),1fr))]"
+            class="{open ? 'grid' : 'hidden'} gap-4 max-[480px]:gap-2 [grid-template-columns:repeat(auto-fill,minmax(min(24rem,100%),1fr))]"
           >
             {#each group.cards as card, i (card.host)}
               {@render serverCard(card, group.cards, i, key)}
@@ -823,7 +836,7 @@
       {/each}
     </div>
   {:else}
-    <div data-cards class="grid gap-4 [grid-template-columns:repeat(auto-fill,minmax(min(24rem,100%),1fr))]">
+    <div data-cards class="grid gap-4 max-[480px]:gap-2 [grid-template-columns:repeat(auto-fill,minmax(min(24rem,100%),1fr))]">
       {#each visibleCards as card, i (card.host)}
         {@render serverCard(card, visibleCards, i, null)}
       {/each}
@@ -853,7 +866,7 @@
     class="group/card relative {lift ? 'z-20 opacity-90' : ''}"
     style:transform={lift ? `translate(${lift.dx}px, ${lift.dy}px)` : undefined}
   >
-    <Surface class="flex h-full flex-col gap-4 px-5 py-4 transition-colors hover:border-strong {lift ? 'shadow-soft' : ''}">
+    <Surface class="flex h-full min-w-0 flex-col gap-4 px-5 py-4 transition-colors hover:border-strong max-sm:gap-3 max-sm:px-3 max-sm:py-3 max-[480px]:gap-2 max-[480px]:px-2 max-[480px]:py-2 max-[320px]:px-1.5 {lift ? 'shadow-soft' : ''}">
       <!-- Two-row header:
            Row 1: status dot + server name on the left, drag grip on the right (full width for name).
            Row 2: hostname, badges, uptime on the left, management/action icons on the right. -->
@@ -866,7 +879,7 @@
             <span class="shrink-0">
               <StatusDot status={card.overall} size={9} label="{card.host.name} status" />
             </span>
-            <span class="truncate text-[15px] font-semibold tracking-tight text-fg" title={card.host.name}>
+            <span class="min-w-0 truncate text-[15px] font-semibold tracking-tight text-fg max-sm:text-sm" title={card.host.name}>
               {card.host.name}
             </span>
           </div>
@@ -891,8 +904,8 @@
         </div>
 
         <div class="flex min-w-0 flex-wrap items-center justify-between gap-x-2 gap-y-1">
-          <div class="flex min-w-0 flex-wrap items-center gap-1.5">
-            <span class="truncate font-mono text-xs text-faint">
+          <div class="flex min-w-0 max-w-full flex-wrap items-center gap-1.5">
+            <span class="min-w-0 truncate font-mono text-xs text-faint">
               {displayHostname(card.host.hostname, $streamerMode)}
             </span>
             {#each card.host.tags as tag}
@@ -968,7 +981,7 @@
             {/if}
           </div>
 
-          <div class="flex shrink-0 items-center gap-0.5">
+          <div class="flex min-w-0 max-w-full flex-wrap items-center gap-0.5 max-sm:gap-0">
             {#if card.host.source === 'manual' && !card.host.hasKey}
               <button
                 type="button"
@@ -1077,7 +1090,7 @@
       {:else if card.offline}
         <div class="rounded-lg bg-surface-inset px-3 py-3 text-center text-xs text-faint">offline</div>
       {:else}
-        <div class="grid grid-cols-3 gap-x-5 gap-y-3">
+        <div class="grid grid-cols-3 gap-x-5 gap-y-3 max-sm:grid-cols-2 max-sm:gap-x-3 max-[360px]:grid-cols-1">
           {#each card.metricRows as row (row.label)}
             {@const hist = $metricHistory.get(card.host.name)?.[row.label] ?? []}
             <div class="flex flex-col gap-1.5">
@@ -1125,10 +1138,10 @@
       {#if card.tunnel}
         {@const tunnel = card.tunnel}
         <div class="space-y-1.5 border-t border-default/60 pt-2.5">
-          <div class="flex items-center gap-2">
+          <div class="flex min-w-0 flex-wrap items-center gap-2">
             <span class="text-faint"><Icon name="tunnel" size={13} /></span>
             <StatusDot status={tunnel.dot} size={7} label="{card.host.name} tunnel {tunnel.label}" />
-            <span class="text-xs text-muted">{tunnel.label}</span>
+            <span class="min-w-0 truncate text-xs text-muted">{tunnel.label}</span>
             {#if tunnel.autostart}
               <span
                 class="shrink-0 rounded-full border border-default px-1.5 py-0.5 text-[10px] text-faint"
@@ -1139,13 +1152,13 @@
             {/if}
             <button
               type="button"
-              class="{pill} ml-auto"
+              class="{pill} ml-auto max-[480px]:ml-0"
               title="{tunnel.running ? 'Stop' : 'Start'} the tunnel to {card.host.name}"
               aria-label="{tunnel.running ? 'Stop' : 'Start'} the tunnel to {card.host.name}"
               onclick={() => toggleTunnel(card.host.name, tunnel.running)}
             >
               <Icon name={tunnel.running ? 'close' : 'play'} size={12} />
-              {tunnel.running ? 'Stop' : 'Start'}
+              <span class="max-[480px]:sr-only">{tunnel.running ? 'Stop' : 'Start'}</span>
             </button>
           </div>
           <ul class="space-y-0.5">
@@ -1166,8 +1179,8 @@
       {/if}
 
       <!-- Bottom footer: OS info / service badges on the left, Terminal & SFTP buttons on the right -->
-      <div class="mt-auto flex flex-wrap items-center justify-between gap-2 pt-1">
-        <div class="flex min-w-0 flex-wrap items-center gap-1.5">
+      <div class="mt-auto flex min-w-0 flex-wrap items-center justify-between gap-2 pt-1 max-[480px]:gap-1">
+        <div class="flex min-w-0 max-w-full flex-wrap items-center gap-1.5">
           {#if card.osInfo}
             <span class="truncate text-[11px] text-faint">{card.osInfo}</span>
           {/if}
@@ -1175,7 +1188,7 @@
             <Chip>{service.detail ? `${service.name} · ${service.detail}` : service.name}</Chip>
           {/each}
         </div>
-        <div class="ml-auto flex shrink-0 items-center gap-2">
+        <div class="ml-auto flex max-w-full flex-wrap items-center gap-2 max-[480px]:ml-0 max-[480px]:w-full max-[480px]:gap-1">
           {#each QUICK_ACTIONS as action (action.id)}
             <button
               type="button"
@@ -1184,7 +1197,7 @@
               onclick={() => spawnSession(action.kind, card.host.name)}
             >
               <Icon name={action.kind} size={13} />
-              {action.kind === 'terminal' ? 'Terminal' : 'SFTP'}
+              <span class="max-sm:sr-only">{action.kind === 'terminal' ? 'Terminal' : 'SFTP'}</span>
             </button>
           {/each}
         </div>
@@ -1219,9 +1232,9 @@
 {:else if dialog?.kind === 'thresholds'}
   {@const host = dialog.host}
   <Modal label="Alert thresholds" onClose={() => (dialog = null)}>
-    <div class="space-y-4 px-5 py-4">
+    <div class="space-y-4 px-5 py-4 max-[480px]:space-y-3">
       <div>
-        <h2 class="text-sm font-semibold">Alert thresholds — {host.name}</h2>
+        <h2 class="break-words text-sm font-semibold">Alert thresholds — {host.name}</h2>
         <p class="mt-0.5 text-xs text-muted">
           Set custom warning/critical percentages per metric, or ignore a metric so high usage
           (e.g. loaded LLM VRAM) does not trigger alerts.
@@ -1231,7 +1244,7 @@
       <div class="space-y-2">
         <div
           class="grid grid-cols-[3.5rem_1fr_1fr_auto] items-center gap-3 text-[11px] font-semibold
-            uppercase tracking-wider text-faint"
+            uppercase tracking-wider text-faint max-[480px]:hidden"
         >
           <span>Metric</span>
           <span>Warn %</span>
@@ -1240,16 +1253,16 @@
         </div>
         {#each METRIC_KEYS as key (key)}
           {@const rule = thresholdDraft[key]}
-          <div class="grid grid-cols-[3.5rem_1fr_1fr_auto] items-center gap-3">
-            <span class="text-xs font-medium text-fg">{METRIC_LABELS[key]}</span>
+          <div class="grid grid-cols-[3.5rem_1fr_1fr_auto] items-center gap-3 max-[480px]:grid-cols-2 max-[480px]:gap-1.5">
+            <span class="text-xs font-medium text-fg max-[480px]:col-span-2">{METRIC_LABELS[key]}</span>
             <input
               type="number"
               min="0"
               max="100"
               disabled={rule.ignore}
               bind:value={rule.warn}
-              class="w-full rounded border border-default bg-surface-inset px-2 py-1 text-xs
-                tabular-nums text-fg disabled:opacity-40"
+              class="w-full min-w-0 rounded border border-default bg-surface-inset px-2 py-1 text-xs
+                tabular-nums text-fg disabled:opacity-40 max-[320px]:px-1"
             />
             <input
               type="number"
@@ -1257,24 +1270,25 @@
               max="100"
               disabled={rule.ignore}
               bind:value={rule.crit}
-              class="w-full rounded border border-default bg-surface-inset px-2 py-1 text-xs
-                tabular-nums text-fg disabled:opacity-40"
+              class="w-full min-w-0 rounded border border-default bg-surface-inset px-2 py-1 text-xs
+                tabular-nums text-fg disabled:opacity-40 max-[320px]:px-1"
             />
-            <label class="flex cursor-pointer items-center justify-center px-1">
+            <label class="flex cursor-pointer items-center justify-center px-1 max-[480px]:col-span-2 max-[480px]:justify-start">
               <input
                 type="checkbox"
                 bind:checked={rule.ignore}
                 class="h-4 w-4 accent-[var(--accent)]"
                 aria-label="Ignore {METRIC_LABELS[key]}"
               />
+              <span class="ml-1 hidden text-[11px] text-muted max-[480px]:inline">Ignore</span>
             </label>
           </div>
         {/each}
       </div>
 
-      <div class="flex items-center justify-between gap-2 pt-1">
+      <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
         <Button variant="ghost" onclick={() => resetThresholds(host.name)}>Reset defaults</Button>
-        <div class="flex gap-2">
+        <div class="flex flex-wrap gap-2">
           <Button variant="ghost" onclick={() => (dialog = null)}>Cancel</Button>
           <Button variant="primary" onclick={() => saveThresholds(host.name)}>Save</Button>
         </div>

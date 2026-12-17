@@ -75,16 +75,16 @@
 </script>
 
 <Modal label="Import PuTTY sessions" {onClose}>
-  <div class="flex w-[560px] max-w-full flex-col gap-4 p-5">
+  <div class="flex w-[560px] min-w-0 max-w-full flex-col gap-4 break-words p-5 max-sm:gap-2 max-sm:p-2 max-[320px]:p-1.5">
     <p class="text-sm text-muted">
       Point at a PuTTY registry export (Session → Saved Sessions → Export) to adopt its
       sessions as hosts. Nothing is written until you press Import.
     </p>
 
-    <div class="flex items-center gap-2">
+    <div class="flex min-w-0 flex-wrap items-center gap-2 max-[480px]:gap-1">
       <input
         type="text"
-        class={field}
+        class="{field} min-w-0 flex-1 max-[480px]:basis-full"
         placeholder="C:\Users\you\Documents\putty-sessions.reg"
         bind:value={path}
         aria-label="Path to the PuTTY .reg export"
@@ -98,9 +98,9 @@
     </div>
 
     {#if sessions.length > 0}
-      <ul class="flex max-h-64 flex-col gap-1 overflow-y-auto" aria-label="PuTTY sessions">
+      <ul class="flex max-h-64 flex-col gap-1 overflow-y-auto max-sm:max-h-40" aria-label="PuTTY sessions">
         {#each sessions as session (session.name)}
-          <li class="flex items-center gap-3 rounded-lg border border-default bg-surface-inset/60 px-3 py-2">
+          <li class="flex min-w-0 flex-wrap items-center gap-3 rounded-lg border border-default bg-surface-inset/60 px-3 py-2 max-sm:gap-2 max-sm:px-2 max-sm:py-1.5 max-[320px]:px-1.5">
             <div class="min-w-0 flex-1">
               <p class="truncate text-sm font-medium text-fg">{session.name}</p>
               <p class="truncate text-xs text-muted">
@@ -124,7 +124,7 @@
       <p class="text-xs text-status-crit">{error}</p>
     {/if}
 
-    <footer class="flex justify-end">
+    <footer class="flex flex-wrap justify-end gap-2">
       <Button variant="ghost" onclick={onClose}>Close</Button>
     </footer>
   </div>

@@ -1110,15 +1110,17 @@ async function uploadExternalEdit(): Promise<void> {
   }
 
   const toolBtn =
-    'inline-flex items-center gap-1 rounded-full border border-default px-2 py-1 text-xs ' +
+    'inline-flex max-w-full items-center gap-1 rounded-full border border-default px-2 py-1 text-xs ' +
     'font-medium text-muted transition hover:border-strong hover:bg-accent hover:text-accent-fg ' +
     'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus ' +
     'disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-transparent ' +
-    'disabled:hover:text-muted disabled:hover:border-default';
+    'disabled:hover:text-muted disabled:hover:border-default ' +
+    'max-sm:gap-0.5 max-sm:px-1.5 max-sm:py-0.5 max-[320px]:px-1 max-[320px]:py-0.5';
   const driveSelect =
-    'rounded-full border border-default bg-surface py-1 pl-2.5 text-xs font-medium text-muted ' +
+    'min-w-0 max-w-full rounded-full border border-default bg-surface py-1 pl-2.5 text-xs font-medium text-muted ' +
     'transition hover:border-strong hover:text-fg ' +
-    'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus';
+    'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus ' +
+    'max-sm:pl-1.5 max-sm:pr-6 max-[320px]:pl-1 max-[320px]:pr-5';
   const field =
     'w-full rounded-lg bg-surface-inset px-3 py-2 text-sm text-fg outline-none ' +
     'focus-visible:ring-2 focus-visible:ring-focus placeholder:text-faint';
@@ -1153,14 +1155,14 @@ async function uploadExternalEdit(): Promise<void> {
     {active ? '' : 'hidden'} {drag ? 'cursor-grabbing select-none' : ''}"
 >
   {#if openError}
-    <div class="flex flex-1 flex-col items-center justify-center gap-2 p-10 text-center">
-      <p class="font-medium">Could not open SFTP on {session.hostName}</p>
-      <p class="max-w-md text-sm text-muted">{$maskText(openError)}</p>
+    <div class="flex min-w-0 flex-1 flex-col items-center justify-center gap-2 p-10 text-center max-sm:p-3 max-[320px]:p-1.5">
+      <p class="max-w-full break-words font-medium">Could not open SFTP on {session.hostName}</p>
+      <p class="max-w-md break-words text-sm text-muted">{$maskText(openError)}</p>
     </div>
 
   {:else if !view}
-    <div class="flex flex-1 items-center justify-center p-10 text-center">
-      <p class="text-sm text-muted">Connecting to {session.hostName}…</p>
+    <div class="flex min-w-0 flex-1 items-center justify-center p-10 text-center max-sm:p-3 max-[320px]:p-1.5">
+      <p class="max-w-full break-words text-sm text-muted">Connecting to {session.hostName}…</p>
     </div>
 
   {:else}
@@ -1177,7 +1179,7 @@ async function uploadExternalEdit(): Promise<void> {
     >
       <!-- Local + Remote browser -->
       <div
-        class="grid min-h-0 divide-x divide-default"
+        class="grid min-h-0 divide-x divide-default max-[480px]:!grid-cols-1 max-[480px]:!grid-rows-2 max-[480px]:divide-x-0 max-[480px]:divide-y"
         style="width: {editorOpen ? `${split}%` : '100%'}; grid-template-columns: repeat(2, minmax(0, 1fr));"
       >
         <!-- Local -->
@@ -1200,7 +1202,8 @@ async function uploadExternalEdit(): Promise<void> {
               disabled={!view.local.path || !view.remote.path}
               onclick={() => (syncOpen = true)}
             >
-              Sync
+              <Icon name="layers" size={13} />
+              <span class="max-sm:sr-only">Sync</span>
             </button>
             {#if roots.length > 1}
               <Select
@@ -1228,7 +1231,7 @@ async function uploadExternalEdit(): Promise<void> {
               onclick={() => upload(localMarked)}
             >
               <Icon name="upload" size={13}/>
-              Upload
+              <span class="max-sm:sr-only">Upload</span>
             </button>
 
             <button
@@ -1239,7 +1242,7 @@ async function uploadExternalEdit(): Promise<void> {
               onclick={() => editEntry(localMarked[0], 'local')}
             >
               <Icon name="edit" size={13}/>
-              Edit
+              <span class="max-sm:sr-only">Edit</span>
             </button>
 
             <button
@@ -1249,13 +1252,14 @@ async function uploadExternalEdit(): Promise<void> {
               onclick={() => requestMkdir('local')}
             >
               <Icon name="plus" size={13}/>
-              Folder
+              <span class="max-sm:sr-only">Folder</span>
             </button>
 
             <button
               type="button"
               class={toolBtn}
               title="Rename"
+              aria-label="Rename"
               disabled={localMarked.length !== 1}
               onclick={() => requestRename('local')}
             >
@@ -1266,6 +1270,7 @@ async function uploadExternalEdit(): Promise<void> {
               type="button"
               class={toolBtn}
               title="Delete"
+              aria-label="Delete"
               disabled={localMarked.length === 0}
               onclick={() => requestDelete('local')}
             >
@@ -1307,7 +1312,7 @@ async function uploadExternalEdit(): Promise<void> {
               onclick={() => download(remoteMarked)}
             >
               <Icon name="download" size={13}/>
-              Download
+              <span class="max-sm:sr-only">Download</span>
             </button>
 
             <button
@@ -1321,7 +1326,7 @@ async function uploadExternalEdit(): Promise<void> {
               }}
             >
               <Icon name="edit" size={13}/>
-              Edit
+              <span class="max-sm:sr-only">Edit</span>
             </button>
 
             <button
@@ -1331,13 +1336,14 @@ async function uploadExternalEdit(): Promise<void> {
               onclick={() => openPrompt('mkdir')}
             >
               <Icon name="plus" size={13}/>
-              Folder
+              <span class="max-sm:sr-only">Folder</span>
             </button>
 
             <button
               type="button"
               class={toolBtn}
               title="Rename"
+              aria-label="Rename"
               disabled={!singleRemoteMark}
               onclick={() => openPrompt('rename')}
             >
@@ -1348,6 +1354,7 @@ async function uploadExternalEdit(): Promise<void> {
               type="button"
               class={toolBtn}
               title="Delete"
+              aria-label="Delete"
               disabled={remoteMarked.length === 0}
               onclick={() => requestDelete('remote')}
             >
@@ -1385,7 +1392,7 @@ async function uploadExternalEdit(): Promise<void> {
         <!-- Shared Preview / Editor pane -->
         <div class="relative flex min-w-0 flex-1 flex-col border-l border-default bg-surface">
           <!-- Pane header -->
-          <div class="flex shrink-0 items-center justify-between border-b border-default px-3 py-2">
+          <div class="flex min-w-0 shrink-0 flex-wrap items-center justify-between gap-1 border-b border-default px-3 py-2 max-sm:px-2 max-sm:py-1.5">
             <div class="min-w-0">
               <div class="truncate font-mono text-sm">
                 {#if rightPaneMode === 'preview'}
@@ -1409,6 +1416,7 @@ async function uploadExternalEdit(): Promise<void> {
                 type="button"
                 class={toolBtn}
                 title="Close pane"
+                aria-label="Close pane"
                 onclick={() => {
                   editorOpen = false;
                   split = 100;
@@ -1440,7 +1448,7 @@ async function uploadExternalEdit(): Promise<void> {
             {#if rightPaneMode === 'preview'}
               {#if view.preview}
                 <div class="flex h-full min-h-0 flex-col">
-                  <div class="min-h-0 flex-1 overflow-auto px-4 py-4">
+                  <div class="min-h-0 flex-1 overflow-auto px-4 py-4 max-sm:p-2 max-[320px]:p-1">
                     {#if view.preview.content.length === 0}
                       <div class="flex h-full items-center justify-center">
                         <p class="text-sm text-faint">Empty file.</p>
@@ -1451,8 +1459,8 @@ async function uploadExternalEdit(): Promise<void> {
                   </div>
                 </div>
               {:else}
-                <div class="flex h-full items-center justify-center p-10 text-center">
-                  <p class="text-sm text-muted">Select a file to preview.</p>
+                <div class="flex h-full min-w-0 items-center justify-center p-10 text-center max-sm:p-3 max-[320px]:p-1.5">
+                  <p class="max-w-full break-words text-sm text-muted">Select a file to preview.</p>
                 </div>
               {/if}
             {:else}
@@ -1471,8 +1479,8 @@ async function uploadExternalEdit(): Promise<void> {
                   {/if}
                 </div>
               {:else}
-                <div class="flex h-full items-center justify-center p-10 text-center">
-                  <p class="text-sm text-muted">Select a file to edit.</p>
+                <div class="flex h-full min-w-0 items-center justify-center p-10 text-center max-sm:p-3 max-[320px]:p-1.5">
+                  <p class="max-w-full break-words text-sm text-muted">Select a file to edit.</p>
                 </div>
               {/if}
             {/if}
@@ -1484,8 +1492,8 @@ async function uploadExternalEdit(): Promise<void> {
     <!-- Transfer progress -->
 
       {#if transfer}
-        <div class="shrink-0 border-t border-default px-4 py-2.5" aria-label="transfer progress">
-          <div class="flex items-start justify-between gap-3">
+        <div class="shrink-0 border-t border-default px-4 py-2.5 max-sm:px-2 max-sm:py-2 max-[320px]:px-1" aria-label="transfer progress">
+          <div class="flex min-w-0 items-start justify-between gap-3 max-[480px]:flex-col max-[480px]:gap-1">
             <div class="min-w-0 flex-1">
               {#if transfer.preparing}
                 <div class="truncate text-xs text-muted">
@@ -1519,7 +1527,7 @@ async function uploadExternalEdit(): Promise<void> {
               {/if}
             </div>
 
-            <div class="shrink-0 text-right">
+            <div class="min-w-0 shrink-0 text-right max-[480px]:w-full max-[480px]:text-left">
               {#if transfer.preparing}
                 <div class="text-xs text-muted">Scanning…</div>
               {:else if transfer.kind === 'delete'}
@@ -1540,7 +1548,7 @@ async function uploadExternalEdit(): Promise<void> {
 
               {#if transfer.transferId != null}
                 <button
-                  class="mt-2 w-full rounded border border-red-500 px-2 py-1 text-xs text-red-500 hover:bg-red-500/10"
+                  class="mt-2 w-full rounded border border-red-500 px-2 py-1 text-xs text-red-500 hover:bg-red-500/10 max-[480px]:px-1 max-[480px]:text-[10px]"
                   onclick={() => {
                     const id = backendId;
                     if (id == null || transfer.transferId == null) return;
@@ -1553,7 +1561,7 @@ async function uploadExternalEdit(): Promise<void> {
                 </button>
               {/if}
               <button
-                class="mt-1 w-full rounded border border-default px-2 py-1 text-xs text-muted hover:bg-surface-inset"
+                class="mt-1 w-full rounded border border-default px-2 py-1 text-xs text-muted hover:bg-surface-inset max-[480px]:px-1 max-[480px]:text-[10px]"
                 onclick={cancelTransfers}
               >
                 Cancel all queued transfers
@@ -1571,7 +1579,7 @@ async function uploadExternalEdit(): Promise<void> {
     {:else if view.error}
       <!-- A cancel the user asked for is news, not a failure. -->
       <div
-        class="shrink-0 border-t border-default px-4 py-2 text-xs
+        class="shrink-0 break-words border-t border-default px-4 py-2 text-xs max-sm:px-2 max-[320px]:px-1
           {view.error === CANCELLED ? 'text-muted' : 'text-status-crit'}"
       >
         {$maskText(view.error)}
@@ -1604,17 +1612,17 @@ async function uploadExternalEdit(): Promise<void> {
           aria-label={prompt.kind === 'mkdir' ? 'Folder name' : 'New name'}
         />
       </div>
-      <footer class="flex justify-end gap-2 border-t border-default px-5 py-3">
+      <footer class="flex flex-wrap justify-end gap-2 border-t border-default px-5 py-3 max-sm:gap-1 max-sm:px-2 max-sm:py-2">
         <button
           type="button"
-          class="rounded-full px-4 py-2 text-sm text-muted transition hover:bg-surface-inset hover:text-fg"
+          class="rounded-full px-4 py-2 text-sm text-muted transition hover:bg-surface-inset hover:text-fg max-sm:px-2 max-sm:py-1 max-sm:text-xs"
           onclick={() => (prompt = null)}
         >
           Cancel
         </button>
         <button
           type="submit"
-          class="rounded-full bg-accent px-5 py-2 text-sm font-medium text-accent-fg transition hover:opacity-90 disabled:opacity-50"
+          class="rounded-full bg-accent px-5 py-2 text-sm font-medium text-accent-fg transition hover:opacity-90 disabled:opacity-50 max-sm:px-2.5 max-sm:py-1 max-sm:text-xs"
           disabled={!prompt.value.trim()}
         >
           {prompt.kind === 'mkdir' ? 'Create' : 'Rename'}
@@ -1664,11 +1672,11 @@ async function uploadExternalEdit(): Promise<void> {
       </p>
     </div>
 
-    <footer class="flex justify-end gap-2 border-t border-default px-5 py-3">
-      <button type="button" class="rounded-full px-4 py-2 text-sm hover:bg-surface-inset" onclick={() => (largeFilePrompt = null)}>Cancel</button>
+    <footer class="flex flex-wrap justify-end gap-2 border-t border-default px-5 py-3 max-sm:gap-1 max-sm:px-2 max-sm:py-2">
+      <button type="button" class="rounded-full px-4 py-2 text-sm hover:bg-surface-inset max-sm:px-2 max-sm:py-1 max-sm:text-xs" onclick={() => (largeFilePrompt = null)}>Cancel</button>
       <button
         type="button"
-        class="rounded-full bg-accent px-5 py-2 text-sm font-medium text-accent-fg"
+        class="rounded-full bg-accent px-5 py-2 text-sm font-medium text-accent-fg max-sm:px-2.5 max-sm:py-1 max-sm:text-xs"
         onclick={() => void openExternalEditor().catch((err) => lastError.set(errMsg(err)))}
       >Open External</button>
     </footer>
@@ -1701,10 +1709,10 @@ async function uploadExternalEdit(): Promise<void> {
       {/if}
     </div>
 
-    <footer class="flex justify-end gap-2 border-t border-default px-5 py-3">
+    <footer class="flex flex-wrap justify-end gap-2 border-t border-default px-5 py-3 max-sm:gap-1 max-sm:px-2 max-sm:py-2">
       <button
         type="button"
-        class="rounded-full px-4 py-2 text-sm hover:bg-surface-inset"
+        class="rounded-full px-4 py-2 text-sm hover:bg-surface-inset max-sm:px-2 max-sm:py-1 max-sm:text-xs"
         onclick={discardExternalEdit}
       >
         Discard
@@ -1712,7 +1720,7 @@ async function uploadExternalEdit(): Promise<void> {
 
       <button
         type="button"
-        class="rounded-full bg-accent px-5 py-2 text-sm font-medium text-accent-fg"
+        class="rounded-full bg-accent px-5 py-2 text-sm font-medium text-accent-fg max-sm:px-2.5 max-sm:py-1 max-sm:text-xs"
         onclick={uploadExternalEdit}
       >
         {#if uploadPrompt.side === 'local'}
@@ -1748,13 +1756,13 @@ async function uploadExternalEdit(): Promise<void> {
 
 {#if deleteDialog}
   <div class="absolute inset-0 z-50 flex items-center justify-center bg-black/60">
-    <div class="w-[420px] rounded-xl border border-default bg-surface p-5 shadow-xl">
-      <h2 class="text-lg font-semibold text-fg">
+    <div class="w-[420px] max-w-[calc(100vw-0.5rem)] max-h-[calc(100dvh-0.5rem)] overflow-y-auto rounded-xl border border-default bg-surface p-5 shadow-xl max-sm:p-2 max-[320px]:p-1.5">
+      <h2 class="break-words text-lg font-semibold text-fg max-sm:text-base">
         Confirm deletion
       </h2>
 
       {#if deleteDialog.items.length === 1}
-        <p class="mt-3 text-sm text-muted">
+        <p class="mt-3 break-words text-sm text-muted">
           {#if deleteDialog.items[0].isDir}
             Delete folder
           {:else}
@@ -1767,7 +1775,7 @@ async function uploadExternalEdit(): Promise<void> {
         </p>
 
         {#if deleteDialog.items[0].isDir}
-          <p class="mt-3 text-sm text-red-400">
+          <p class="mt-3 break-words text-sm text-red-400">
             This will permanently remove the folder and all of its contents.
           </p>
         {/if}
@@ -1781,9 +1789,10 @@ async function uploadExternalEdit(): Promise<void> {
         </p>
       {/if}
 
+        <div class="mt-4 flex flex-wrap justify-end gap-2 max-sm:gap-1">
 	<button
 	  type="button"
-	  class="rounded-md border border-default px-3 py-1.5 text-sm hover:bg-surface-hover"
+	  class="rounded-md border border-default px-3 py-1.5 text-sm hover:bg-surface-inset max-sm:px-2 max-sm:py-1 max-sm:text-xs"
 	  onclick={cancelDelete}
 	>
 	  Cancel
@@ -1791,19 +1800,20 @@ async function uploadExternalEdit(): Promise<void> {
 
 	<button
 	  type="button"
-	  class="rounded-md px-3 py-1.5 text-sm font-medium text-white transition-opacity hover:opacity-90"
+	  class="rounded-md px-3 py-1.5 text-sm font-medium text-white transition-opacity hover:opacity-90 max-sm:px-2 max-sm:py-1 max-sm:text-xs"
 	  style="background: var(--status-crit);"
 	  onclick={confirmDelete}
 	>
 	  Delete
 	</button>
+        </div>
       </div>
     </div>
 {/if}
 
 {#if localDeleteProgress}
   <div class="absolute inset-0 z-50 flex items-center justify-center bg-black/60">
-    <div class="w-[min(32rem,calc(100vw-2rem))] rounded-xl border border-default bg-surface p-5 shadow-xl">
+    <div class="w-[min(32rem,calc(100vw-0.5rem))] max-h-[calc(100dvh-0.5rem)] overflow-y-auto rounded-xl border border-default bg-surface p-5 shadow-xl max-sm:p-2 max-[320px]:p-1.5">
       <h3 class="text-lg font-semibold text-fg">Deleting local files</h3>
       <p class="mt-2 truncate text-sm text-muted">{localDeleteProgress.currentFile}</p>
 
@@ -1825,7 +1835,7 @@ async function uploadExternalEdit(): Promise<void> {
       <div class="mt-5 flex justify-end">
         <button
           type="button"
-          class="rounded-md border border-default px-3 py-1.5 text-sm hover:bg-surface-hover"
+          class="rounded-md border border-default px-3 py-1.5 text-sm hover:bg-surface-inset max-sm:px-2 max-sm:py-1 max-sm:text-xs"
           onclick={cancelDelete}
         >
           Cancel
@@ -1837,7 +1847,7 @@ async function uploadExternalEdit(): Promise<void> {
 
 {#if mkdirDialog}
   <div class="absolute inset-0 z-50 flex items-center justify-center bg-black/60">
-    <div class="w-[400px] rounded-xl border border-default bg-surface p-5 shadow-xl">
+    <div class="w-[400px] max-w-[calc(100vw-0.5rem)] max-h-[calc(100dvh-0.5rem)] overflow-y-auto rounded-xl border border-default bg-surface p-5 shadow-xl max-sm:p-2 max-[320px]:p-1.5">
       <h2 class="text-lg font-semibold text-fg">New Folder</h2>
 
       <div class="mt-4">
@@ -1852,10 +1862,10 @@ async function uploadExternalEdit(): Promise<void> {
         />
       </div>
 
-      <div class="mt-5 flex justify-end gap-2">
+      <div class="mt-5 flex flex-wrap justify-end gap-2 max-sm:mt-2 max-sm:gap-1">
         <button
           type="button"
-          class="rounded-md border border-default px-3 py-1.5 text-sm hover:bg-surface-inset"
+          class="rounded-md border border-default px-3 py-1.5 text-sm hover:bg-surface-inset max-sm:px-2 max-sm:py-1 max-sm:text-xs"
           onclick={() => (mkdirDialog = null)}
         >
           Cancel
@@ -1863,7 +1873,7 @@ async function uploadExternalEdit(): Promise<void> {
 
         <button
           type="button"
-          class="rounded-md bg-accent px-3 py-1.5 text-sm font-medium text-accent-fg hover:opacity-90"
+          class="rounded-md bg-accent px-3 py-1.5 text-sm font-medium text-accent-fg hover:opacity-90 max-sm:px-2 max-sm:py-1 max-sm:text-xs"
           onclick={confirmMkdir}
         >
           Create
@@ -1875,7 +1885,7 @@ async function uploadExternalEdit(): Promise<void> {
 
 {#if renameDialog}
   <div class="absolute inset-0 z-50 flex items-center justify-center bg-black/60">
-    <div class="w-[400px] rounded-xl border border-default bg-surface p-5 shadow-xl">
+    <div class="w-[400px] max-w-[calc(100vw-0.5rem)] max-h-[calc(100dvh-0.5rem)] overflow-y-auto rounded-xl border border-default bg-surface p-5 shadow-xl max-sm:p-2 max-[320px]:p-1.5">
       <h2 class="text-lg font-semibold text-fg">Rename</h2>
 
       <div class="mt-4">
@@ -1889,10 +1899,10 @@ async function uploadExternalEdit(): Promise<void> {
         />
       </div>
 
-      <div class="mt-5 flex justify-end gap-2">
+      <div class="mt-5 flex flex-wrap justify-end gap-2 max-sm:mt-2 max-sm:gap-1">
         <button
           type="button"
-          class="rounded-md border border-default px-3 py-1.5 text-sm hover:bg-surface-inset"
+          class="rounded-md border border-default px-3 py-1.5 text-sm hover:bg-surface-inset max-sm:px-2 max-sm:py-1 max-sm:text-xs"
           onclick={() => (renameDialog = null)}
         >
           Cancel
@@ -1900,7 +1910,7 @@ async function uploadExternalEdit(): Promise<void> {
 
         <button
           type="button"
-          class="rounded-md bg-accent px-3 py-1.5 text-sm font-medium text-accent-fg hover:opacity-90"
+          class="rounded-md bg-accent px-3 py-1.5 text-sm font-medium text-accent-fg hover:opacity-90 max-sm:px-2 max-sm:py-1 max-sm:text-xs"
           onclick={confirmRename}
         >
           Rename

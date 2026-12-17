@@ -68,17 +68,17 @@
 </script>
 
 <Modal label="Metric history and alerts for {hostName}" {onClose}>
-  <div class="w-full max-w-xl space-y-4 px-5 py-4">
-    <div class="flex flex-wrap items-center justify-between gap-2 border-b border-default pb-3">
-      <div>
-        <h2 class="text-sm font-semibold text-fg">Metrics &amp; Alerts — {hostName}</h2>
+  <div class="w-full min-w-0 max-w-xl space-y-4 px-5 py-4 max-sm:space-y-3 max-sm:px-2 max-sm:py-2 max-[320px]:px-1.5">
+    <div class="flex min-w-0 flex-wrap items-center justify-between gap-2 border-b border-default pb-3 max-sm:gap-1 max-sm:pb-2">
+      <div class="min-w-0 break-words">
+        <h2 class="break-words text-sm font-semibold text-fg">Metrics &amp; Alerts — {hostName}</h2>
         <p class="text-xs text-muted">Local bounded history (no remote telemetry)</p>
       </div>
-      <div class="flex items-center gap-1.5">
+      <div class="flex min-w-0 max-w-full flex-wrap items-center gap-1.5 max-[480px]:gap-1">
         {#each ['1h', '24h', '7d'] as const as range (range)}
           <button
             type="button"
-            class="rounded px-2 py-0.5 font-mono text-xs transition {selectedRange === range
+            class="rounded px-2 py-0.5 font-mono text-xs transition max-[480px]:px-1.5 {selectedRange === range
               ? 'bg-accent text-accent-fg'
               : 'bg-surface-inset text-muted hover:text-fg'}"
             onclick={() => (selectedRange = range)}
@@ -90,11 +90,11 @@
     </div>
 
     <!-- Metric selector -->
-    <div class="flex flex-wrap items-center gap-1.5">
+    <div class="flex min-w-0 flex-wrap items-center gap-1.5 max-[480px]:gap-1">
       {#each METRIC_KEYS as key (key)}
         <button
           type="button"
-          class="rounded-full px-3 py-1 text-xs font-medium transition {selectedMetric === key
+          class="max-w-full rounded-full px-3 py-1 text-xs font-medium transition max-[480px]:px-2 max-[480px]:py-0.5 max-[480px]:text-[10px] {selectedMetric === key
             ? 'bg-accent text-accent-fg'
             : 'border border-default bg-surface text-muted hover:text-fg'}"
           onclick={() => (selectedMetric = key)}
@@ -105,9 +105,9 @@
     </div>
 
     <!-- Chart -->
-    <div class="rounded-lg border border-default bg-surface-inset p-3">
+    <div class="rounded-lg border border-default bg-surface-inset p-3 max-sm:p-2">
       {#if summary}
-        <svg viewBox="0 0 {W} {H}" class="h-40 w-full overflow-visible" aria-label="{METRIC_LABELS[selectedMetric]} chart">
+        <svg viewBox="0 0 {W} {H}" class="h-40 w-full overflow-visible max-[480px]:h-24" aria-label="{METRIC_LABELS[selectedMetric]} chart">
           {#if !rule.ignore}
             <!-- Critical threshold band -->
             <rect
@@ -154,7 +154,7 @@
           />
         </svg>
 
-        <div class="mt-2 grid grid-cols-4 gap-2 text-center text-xs">
+        <div class="mt-2 grid grid-cols-4 gap-2 text-center text-xs max-sm:grid-cols-2 max-[320px]:grid-cols-1 max-[480px]:gap-1.5">
           <div class="rounded bg-surface px-2 py-1.5">
             <div class="text-[10px] uppercase text-faint">Latest</div>
             <div class="font-mono font-semibold text-fg">{summary.latest.toFixed(1)}%</div>
@@ -173,36 +173,36 @@
           </div>
         </div>
       {:else}
-        <div class="flex h-40 items-center justify-center text-xs text-muted">
+        <div class="flex h-40 min-w-0 items-center justify-center break-words px-2 text-center text-xs text-muted max-[480px]:h-24">
           {METRIC_LABELS[selectedMetric]} metric is unavailable for {hostName} in this window.
         </div>
       {/if}
     </div>
 
     <!-- Alert controls -->
-    <div class="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-default bg-surface-raised/60 px-3 py-2 text-xs">
-      <label class="flex cursor-pointer items-center gap-2 text-fg">
-        <input
+    <div class="flex min-w-0 flex-wrap items-center justify-between gap-2 rounded-lg border border-default bg-surface-raised/60 px-3 py-2 text-xs max-sm:px-2 max-[480px]:gap-1">
+      <label class="flex min-w-0 cursor-pointer items-start gap-2 text-fg">
+        <input class="shrink-0"
           type="checkbox"
           checked={$alertPrefs.enabled}
           onchange={(e) => alertPrefs.setEnabled((e.currentTarget as HTMLInputElement).checked)}
         />
-        <span>Alerts enabled globally</span>
+        <span class="min-w-0 break-words">Alerts enabled globally</span>
       </label>
-      <label class="flex cursor-pointer items-center gap-2 text-fg">
-        <input
+      <label class="flex min-w-0 cursor-pointer items-start gap-2 text-fg">
+        <input class="shrink-0"
           type="checkbox"
           checked={!hostMuted}
           onchange={() => alertPrefs.toggleHostMuted(hostName)}
         />
-        <span>Alerts for {hostName}</span>
+        <span class="min-w-0 break-words">Alerts for {hostName}</span>
       </label>
     </div>
 
     <!-- Alert history -->
     <div class="space-y-1.5">
-      <div class="flex items-center justify-between text-xs">
-        <div class="flex items-center gap-2">
+      <div class="flex min-w-0 flex-wrap items-center justify-between gap-2 text-xs max-[480px]:gap-1">
+        <div class="flex min-w-0 flex-wrap items-center gap-2 max-[480px]:gap-1">
           <span class="font-medium text-fg">Alert history</span>
           <button
             type="button"
@@ -226,11 +226,11 @@
       {#if visibleAlerts.length === 0}
         <p class="rounded-lg bg-surface-inset px-3 py-2 text-xs text-muted">No alerts recorded yet.</p>
       {:else}
-        <ul class="max-h-36 space-y-1 overflow-y-auto rounded-lg bg-surface-inset p-2 text-xs">
+        <ul class="max-h-36 space-y-1 overflow-y-auto rounded-lg bg-surface-inset p-2 text-xs max-sm:max-h-24 max-[480px]:p-1.5">
           {#each visibleAlerts as item (item.id)}
-            <li class="flex items-center justify-between gap-2 rounded bg-surface px-2.5 py-1.5">
+            <li class="flex min-w-0 flex-wrap items-center justify-between gap-2 rounded bg-surface px-2.5 py-1.5 max-[480px]:gap-1 max-[480px]:px-1.5 max-[480px]:py-1">
               <span
-                class="truncate"
+                class="min-w-0 flex-1 truncate max-[480px]:whitespace-normal max-[480px]:break-words"
                 class:text-status-crit={item.severity === 'crit'}
                 class:text-status-warn={item.severity === 'warn'}
                 class:text-status-ok={item.severity === 'recovered'}
@@ -244,7 +244,7 @@
       {/if}
     </div>
 
-    <div class="flex justify-end">
+    <div class="flex flex-wrap justify-end gap-2">
       <Button variant="primary" onclick={onClose}>Done</Button>
     </div>
   </div>

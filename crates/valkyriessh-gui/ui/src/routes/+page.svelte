@@ -15,6 +15,7 @@
     workspaceLayout,
     type LayoutMode
   } from '#lib/stores/workspaceLayout';
+  import { Icon } from '#lib/theme';
   import AppShell from '#lib/components/AppShell.svelte';
   import Dashboard from '#lib/screens/Dashboard.svelte';
   import Snippets from '#lib/screens/Snippets.svelte';
@@ -135,17 +136,18 @@
     {#if terminalWorkspaceActive}
       <!-- Compact terminal workspace toolbar (layout switcher + broadcast toggle). -->
       <div
-        class="z-20 flex shrink-0 items-center justify-between gap-2 border-b border-default bg-surface-raised/90 px-3 py-1.5 text-xs"
+        class="z-20 flex min-w-0 shrink-0 flex-wrap items-center justify-between gap-2 border-b border-default bg-surface-raised/90 px-3 py-1.5 text-xs max-sm:gap-1 max-sm:px-2 max-sm:py-1 max-[320px]:px-1"
         style="padding-top: max(var(--titlebar-h), 0.375rem);"
       >
-        <div class="flex items-center gap-1.5">
-          <span class="mr-1 text-[11px] font-medium text-muted">Layout</span>
+        <div class="flex min-w-0 flex-wrap items-center gap-1.5 max-sm:gap-1">
+          <span class="mr-1 text-[11px] font-medium text-muted max-sm:hidden">Layout</span>
           {#each LAYOUT_OPTIONS as opt (opt.mode)}
             <button
               type="button"
               title={opt.title}
+              aria-label={opt.title}
               aria-pressed={layoutMode === opt.mode}
-              class="rounded px-2 py-0.5 font-mono text-[11px] transition {layoutMode === opt.mode
+              class="rounded px-2 py-0.5 font-mono text-[11px] transition max-[480px]:px-1.5 max-[480px]:py-0 max-[320px]:px-1 max-[320px]:text-[9px] {layoutMode === opt.mode
                 ? 'bg-accent text-accent-fg'
                 : 'text-muted hover:bg-surface-inset hover:text-fg'}"
               onclick={() => workspaceLayout.setMode(opt.mode, activeSessionId)}
@@ -155,12 +157,12 @@
           {/each}
         </div>
 
-        <div class="flex items-center gap-2">
+        <div class="flex min-w-0 max-w-full flex-wrap items-center justify-end gap-2 max-sm:gap-1">
           {#if layoutMode !== 'single'}
             {#if $workspaceLayout.broadcast}
               <span
                 role="status"
-                class="rounded-full bg-status-warn/20 px-2.5 py-0.5 text-[11px] font-medium text-status-warn"
+                class="rounded-full bg-status-warn/20 px-2.5 py-0.5 text-[11px] font-medium text-status-warn max-sm:sr-only"
               >
                 Broadcast ON — typing sends to all {visibleTerminalSessions} visible panes
               </span>
@@ -170,12 +172,13 @@
               disabled={visibleTerminalSessions < 2}
               aria-pressed={$workspaceLayout.broadcast}
               title="Send keystrokes to all visible split panes simultaneously (off by default)"
-              class="rounded px-2.5 py-0.5 text-[11px] font-medium transition disabled:pointer-events-none disabled:opacity-40 {$workspaceLayout.broadcast
+              class="inline-flex max-w-full items-center gap-1 rounded px-2.5 py-0.5 text-[11px] font-medium transition disabled:pointer-events-none disabled:opacity-40 max-[480px]:px-1.5 max-[480px]:py-0 max-[320px]:px-1 {$workspaceLayout.broadcast
                 ? 'bg-status-warn text-surface'
                 : 'border border-default bg-surface text-muted hover:bg-surface-inset hover:text-fg'}"
               onclick={() => workspaceLayout.toggleBroadcast()}
             >
-              {$workspaceLayout.broadcast ? 'Stop broadcast' : 'Broadcast input'}
+              <Icon name={$workspaceLayout.broadcast ? 'close' : 'eye'} size={12} />
+              <span class="max-sm:sr-only">{$workspaceLayout.broadcast ? 'Stop broadcast' : 'Broadcast input'}</span>
             </button>
           {/if}
         </div>
@@ -219,13 +222,13 @@
           {#if assignedId === null}
             <!-- svelte-ignore a11y_no_static_element_interactions -->
             <div
-              class="absolute flex flex-col items-center justify-center gap-3 overflow-auto rounded-lg border border-dashed bg-surface-inset/50 p-4 text-center"
+              class="absolute flex min-w-0 flex-col items-center justify-center gap-3 overflow-auto rounded-lg border border-dashed bg-surface-inset/50 p-4 text-center max-sm:gap-2 max-sm:p-2 max-[320px]:gap-1 max-[320px]:p-1"
               class:border-accent={idx === $workspaceLayout.focusedPane}
               class:border-default={idx !== $workspaceLayout.focusedPane}
               style={paneStyleFor(layoutMode, idx, splitPct)}
               onmousedown={() => workspaceLayout.focusPane(idx)}
             >
-              <div class="text-xs font-medium text-muted">Pane {idx + 1} — Empty</div>
+              <div class="max-w-full break-words text-xs font-medium text-muted">Pane {idx + 1} — Empty</div>
 
               {#if unassignedTerminals.length > 0}
                 <div class="flex flex-wrap items-center justify-center gap-1.5">
@@ -233,7 +236,7 @@
                   {#each unassignedTerminals as tab (tab.id)}
                     <button
                       type="button"
-                      class="rounded-md border border-default bg-surface px-2 py-1 text-xs text-fg transition hover:border-accent hover:bg-surface-raised"
+                      class="max-w-full truncate rounded-md border border-default bg-surface px-2 py-1 text-xs text-fg transition hover:border-accent hover:bg-surface-raised max-[480px]:px-1.5 max-[480px]:py-0.5 max-[480px]:text-[10px]"
                       onclick={() => assignExistingToPane(idx, tab.id)}
                     >
                       {tab.hostName}
@@ -243,12 +246,12 @@
               {/if}
 
               {#if $hosts.length > 0}
-                <div class="flex max-w-sm flex-wrap items-center justify-center gap-1.5">
+                <div class="flex min-w-0 max-w-sm flex-wrap items-center justify-center gap-1.5 max-sm:gap-1">
                   <span class="w-full text-[11px] text-muted">Open host terminal:</span>
                   {#each $hosts as host (host.name)}
                     <button
                       type="button"
-                      class="rounded-md bg-surface-raised px-2.5 py-1 text-xs text-fg transition hover:bg-accent hover:text-accent-fg"
+                      class="max-w-full truncate rounded-md bg-surface-raised px-2.5 py-1 text-xs text-fg transition hover:bg-accent hover:text-accent-fg max-[480px]:px-1.5 max-[480px]:py-0.5 max-[480px]:text-[10px]"
                       onclick={() => openHostInPane(idx, host.name)}
                     >
                       {host.name}
