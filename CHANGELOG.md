@@ -11,6 +11,21 @@ Versions follow [Semantic Versioning](https://semver.org/).
 
 ---
 
+## 2.7.5 (2026-12-17)
+
+### Added
+- **Mobile edge-to-edge fullscreen (#36a62b7):** the webview extends under Android's system bars (`viewport-fit=cover`) while all app chrome is inset by the safe area — status-bar and gesture regions no longer cover top buttons or overflow controls. Insets are zero on desktop, so desktop layouts are untouched.
+- **Signed APK attached automatically (#7982121):** tag pushes attach the signed release APK (`Valkyriessh(<version>).apk`) to the GitHub Release — no manual attachment afterwards.
+
+### Changed
+- **Cloud-sync wording (#192c675):** actions are labelled by direction — "Save this device to cloud" uploads, "Preview import from cloud" pulls-and-reviews before applying — with busy/disabled feedback while an operation runs; the Updates section sits back at the bottom of Settings.
+- **Sync-key clarity hint (#36a62b7):** the Session sync key field states it must be the same phrase on every device and is independent of the vault master password. AI assistant action rows wrap within the settings-menu width instead of overflowing.
+
+### Fixed
+- **Phone SFTP & host-editor overflow (#168, #173/fd5bb19):** SFTP dialogs size viewport-relative (`min(…rem, calc(100vw - 2rem))`) instead of fixed pixels; dialog footer rows (delete confirm, create folder, rename) wrap or stack on narrow screens — the delete-confirm buttons were previously bare inline elements outside any footer row; host-editor port-forwarding rows reflow to two columns on small screens.
+
+---
+
 ## 2.7.4 (2026-12-17)
 
 ### Fixed
