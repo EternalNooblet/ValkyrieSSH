@@ -931,59 +931,6 @@ async function saveGeneral() {
       {/if}
     </Surface>
 
-    <!-- Updates -->
-    <Surface class="p-5">
-      <h2 class="mb-3 text-sm font-semibold">Updates</h2>
-      <div class="space-y-4">
-        <div class="flex items-center justify-between gap-4">
-          <div>
-            <p class="text-sm">Check for updates on startup</p>
-            <p class="text-xs text-muted">Look for a newer release when the app launches.</p>
-          </div>
-          <button
-            type="button"
-            role="switch"
-            aria-checked={updateConfig?.checkOnStartup ?? false}
-            aria-label="Check for updates on startup"
-            disabled={!updateConfig}
-            onclick={toggleCheckOnStartup}
-            class="relative h-6 w-11 shrink-0 rounded-full transition disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus {updateConfig?.checkOnStartup
-              ? 'bg-accent'
-              : 'bg-surface-inset'}"
-          >
-            <span
-              class="absolute top-0.5 h-5 w-5 rounded-full bg-surface shadow-soft transition-[left] {updateConfig?.checkOnStartup
-                ? 'left-[1.375rem]'
-                : 'left-0.5'}"
-            ></span>
-          </button>
-        </div>
-
-        <div class="flex items-center justify-between gap-4 border-t border-default pt-4">
-          <div class="min-w-0">
-            <p class="text-sm">Manual check</p>
-            <p class="text-xs text-muted">
-              {#if check.kind === 'checking'}Checking…
-              {:else if check.kind === 'upToDate'}You're on the latest version.
-              {:else if check.kind === 'available'}Version {check.version} is available.
-              {:else if check.kind === 'error'}{check.message}
-              {:else}Check GitHub for a newer release.
-              {/if}
-            </p>
-          </div>
-          <button
-            type="button"
-            class="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-strong px-4 py-1.5 text-sm text-fg transition hover:bg-accent hover:text-accent-fg disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"
-            disabled={check.kind === 'checking'}
-            onclick={checkNow}
-          >
-            <Icon name="refresh" size={14} />
-            Check now
-          </button>
-        </div>
-      </div>
-    </Surface>
-
     <!-- Cloud sync (#66 phase 3): opt-in [cloud-sync] config plus a session-keyed
          preview → confirm import flow. The sync key lives in this form field only
          for the duration of a call; with background sync armed (#99) the backend keeps it in
@@ -1176,7 +1123,7 @@ async function saveGeneral() {
                 disabled={syncBusy || !syncEnabled}
                 onclick={runSyncPreview}
               >
-                Preview import
+                Preview import from cloud
               </button>
               <button
                 type="button"
@@ -1184,7 +1131,7 @@ async function saveGeneral() {
                 disabled={syncBusy || !syncEnabled}
                 onclick={runSyncPush}
               >
-                Push this device
+                Save this device to cloud
               </button>
               {#if syncPreviewResult !== null}
                 <button
@@ -1197,7 +1144,29 @@ async function saveGeneral() {
                 </button>
               {/if}
             </div>
+            <!-- Direction-explicit helper copy: the two verbs read almost identically at a glance,
+                 and on a phone a silently-disabled button or a slow round looks like "nothing happened". -->
+            <p class="text-xs text-muted">
+              “Preview import from cloud” fetches what your cloud stores and lists exactly what would
+              change on this device — nothing is written until you press “Apply import”. “Save this
+              device to cloud” uploads this device’s selected entries (hosts, settings) right away.
+            </p>
+            {#if !syncEnabled}
+              <p class="text-xs text-status-warn">
+                Cloud sync is disabled — enable the toggle above first; these buttons stay inactive
+                until then.
+              </p>
+            {/if}
+            {#if syncBusy}
+              <p class="text-xs text-muted">Working…</p>
+            {/if}
             {#if syncPreviewResult !== null}
+              {#if syncPreviewResult.changes.length > 0}
+                <p class="text-sm font-medium">
+                  {syncPreviewResult.changes.length} change(s) from your cloud to review below —
+                  press “Apply import” to bring them onto this device.
+                </p>
+              {/if}
               <ul class="space-y-1 text-xs">
                 {#each syncPreviewResult.changes as change (change.entryId)}
                   <li class="flex items-start gap-2">
@@ -1317,6 +1286,59 @@ async function saveGeneral() {
           </div>
         </div>
       {/if}
+    </Surface>
+
+    <!-- Updates -->
+    <Surface class="p-5">
+      <h2 class="mb-3 text-sm font-semibold">Updates</h2>
+      <div class="space-y-4">
+        <div class="flex items-center justify-between gap-4">
+          <div>
+            <p class="text-sm">Check for updates on startup</p>
+            <p class="text-xs text-muted">Look for a newer release when the app launches.</p>
+          </div>
+          <button
+            type="button"
+            role="switch"
+            aria-checked={updateConfig?.checkOnStartup ?? false}
+            aria-label="Check for updates on startup"
+            disabled={!updateConfig}
+            onclick={toggleCheckOnStartup}
+            class="relative h-6 w-11 shrink-0 rounded-full transition disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus {updateConfig?.checkOnStartup
+              ? 'bg-accent'
+              : 'bg-surface-inset'}"
+          >
+            <span
+              class="absolute top-0.5 h-5 w-5 rounded-full bg-surface shadow-soft transition-[left] {updateConfig?.checkOnStartup
+                ? 'left-[1.375rem]'
+                : 'left-0.5'}"
+            ></span>
+          </button>
+        </div>
+
+        <div class="flex items-center justify-between gap-4 border-t border-default pt-4">
+          <div class="min-w-0">
+            <p class="text-sm">Manual check</p>
+            <p class="text-xs text-muted">
+              {#if check.kind === 'checking'}Checking…
+              {:else if check.kind === 'upToDate'}You're on the latest version.
+              {:else if check.kind === 'available'}Version {check.version} is available.
+              {:else if check.kind === 'error'}{check.message}
+              {:else}Check GitHub for a newer release.
+              {/if}
+            </p>
+          </div>
+          <button
+            type="button"
+            class="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-strong px-4 py-1.5 text-sm text-fg transition hover:bg-accent hover:text-accent-fg disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"
+            disabled={check.kind === 'checking'}
+            onclick={checkNow}
+          >
+            <Icon name="refresh" size={14} />
+            Check now
+          </button>
+        </div>
+      </div>
     </Surface>
 
     <!-- About: selectable, so the version can be pasted into a bug report -->
