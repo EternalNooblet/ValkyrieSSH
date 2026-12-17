@@ -400,6 +400,276 @@ pub async fn push_selected(
 }
 
 // ---------------------------------------------------------------------------
+// Outgoing preview (issue #170) — plan BEFORE this device is pushed to cloud
+// ---------------------------------------------------------------------------
+
+/// What a push would do to one entry's *remote* state. The mirror of
+/// [`ImportAction`] for the outgoing direction: rendered verbatim in the GUI
+/// push preview, and nothing is written before the user has seen these.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum OutgoingAction {
+    /// The remote copy already carries exactly this payload — a no-op.
+    Unchanged,
+    /// The local payload differs from what was last published and the remote
+    /// copy is not newer than this device's own publish: applying replaces the
+    /// remote copy (or creates it when none exists yet).
+    Replace,
+    /// Another device published a newer/different version since this device
+    /// last published (or the remote copy was never published from here).
+    /// Applying would overwrite that device's update — explicit confirmation
+    /// is required before replace.
+    ConcurrentUpdate {
+        remote_version_ms: i64,
+        remote_digest: String,
+    },
+}
+
+impl OutgoingAction {
+    /// One-line human-readable summary for preview surfaces.
+    pub fn summary(&self) -> String {
+        match self {
+            Self::Unchanged => "already up to date — nothing to push".to_string(),
+            Self::Replace => "replace the remote copy with this device's version".to_string(),
+            Self::ConcurrentUpdate {
+                remote_version_ms,
+                remote_digest,
+            } => format!(
+                "CONFLICT — updated on another device since this device last published \
+                 (remote version {remote_version_ms}, digest {remote_digest}); \
+                 confirmation required before replacing it"
+            ),
+        }
+    }
+}
+
+/// One planned outgoing change: entry id + action.
+#[derive(Debug, Clone)]
+pub struct OutgoingChange {
+    pub entry_id: String,
+    pub action: OutgoingAction,
+}
+
+/// The full preview of a push: every selected entry's outgoing action plus the
+/// concurrent updates that would need confirmation. `conflicts` is exactly the
+/// subset whose action is [`OutgoingAction::ConcurrentUpdate`].
+#[derive(Debug, Clone, Default)]
+pub struct OutgoingPlan {
+    pub changes: Vec<OutgoingChange>,
+}
+
+impl OutgoingPlan {
+    /// Concurrent updates requiring explicit confirmation before [`push_selected`]
+    /// will replace them.
+    pub fn conflicts(&self) -> Vec<&OutgoingChange> {
+        self.changes
+            .iter()
+            .filter(|c| matches!(c.action, OutgoingAction::ConcurrentUpdate { .. }))
+            .collect()
+    }
+
+    /// True when at least one entry would change remote state. False means a
+    /// no-op push: every selected category is already up to date (or nothing
+    /// was selected) and applying would move nothing.
+    pub fn has_changes(&self) -> bool {
+        self.changes
+            .iter()
+            .any(|c| !matches!(c.action, OutgoingAction::Unchanged))
+    }
+}
+
+/// Decide, per *selected* entry, what a push would do remotely. Pure — no writes
+/// happen here, which is exactly what makes the preview trustworthy (issue #170).
+/// Only ids in `selection` are planned; deselected categories never ride, exactly
+/// like [`plan_import`]. Classification against the last published state:
+///
+/// 1. remote copy carries the exact payload digest → [`OutgoingAction::Unchanged`];
+/// 2. otherwise a remote entry newer than this device's own publish (or one this
+///    device never published) → [`OutgoingAction::ConcurrentUpdate`], because
+///    replacing it would clobber another device's update;
+/// 3. otherwise → [`OutgoingAction::Replace`] — this device's payload differs and
+///    the remote copy is older or absent.
+///
+/// A remote tombstone carries no digest and blocks nothing: pushing this device
+/// resurrects the entry, so it classifies against the local publish history only.
+pub fn plan_outgoing(
+    local_manifest: &Manifest,
+    remote_manifest: Option<&Manifest>,
+    payloads: &BTreeMap<String, Vec<u8>>,
+    selection: &SyncSelection,
+) -> OutgoingPlan {
+    let mut plan = OutgoingPlan::default();
+    for entry_id in selection.selected.iter().map(|id| id.as_str()) {
+        let Some(payload) = payloads.get(entry_id) else {
+            continue; // nothing built for this id — nothing would ride
+        };
+        let payload_digest = hex_sha256(payload);
+        let local_entry = local_manifest
+            .entries
+            .iter()
+            .find(|e| e.id == entry_id && !e.deleted);
+        let remote_entry =
+            remote_manifest.and_then(|m| m.entries.iter().find(|e| e.id == entry_id && !e.deleted));
+        let action = match remote_entry {
+            Some(remote) if remote.sha256 == payload_digest => OutgoingAction::Unchanged,
+            Some(remote) => {
+                let newer_than_own_publish = match local_entry {
+                    Some(local) => remote.version_ms > local.version_ms,
+                    // Never published from this device: the remote copy belongs
+                    // to another machine — replacing it needs confirmation.
+                    None => true,
+                };
+                if newer_than_own_publish {
+                    OutgoingAction::ConcurrentUpdate {
+                        remote_version_ms: remote.version_ms,
+                        remote_digest: remote.sha256.clone(),
+                    }
+                } else {
+                    OutgoingAction::Replace
+                }
+            }
+            // No remote copy yet — a first publish can only replace nothing.
+            None => OutgoingAction::Replace,
+        };
+        plan.changes.push(OutgoingChange {
+            entry_id: entry_id.to_string(),
+            action,
+        });
+    }
+    plan
+}
+
+/// The effective outgoing push at one moment in time (issue #170): the merged
+/// manifest view, the plan derived from it plus this device's payloads, and a
+/// fingerprint binding all three. `sync_push_preview` and `sync_push_apply` build
+/// their view through [`build_outgoing_snapshot`] alone, so the push applied is
+/// always exactly the push that was previewed — the outgoing mirror of issue #150.
+#[derive(Debug, Clone)]
+pub struct OutgoingSnapshot {
+    /// Local staging merged newest-wins with the remote manifest mirror.
+    pub merged_manifest: Manifest,
+    /// What a push would do remotely against `merged_manifest` + `payloads`.
+    pub plan: OutgoingPlan,
+    /// Stable fingerprint of selection + merged-manifest versions + planned
+    /// actions + the exact payload digests this device would send. Concurrent
+    /// entries carry their remote version and digest.
+    pub fingerprint: String,
+}
+
+/// Build the canonical outgoing snapshot (issue #170): fetch the remote manifest
+/// mirror, merge it newest-wins with local staging, plan against both plus the
+/// payloads this device would send. Both preview and apply ride this single path
+/// so they can never diverge. Reads only — no blob is written or sealed here.
+pub async fn build_outgoing_snapshot(
+    engine: &SyncEngine,
+    backend: &dyn crate::sync::SyncBackend,
+    master_key: &str,
+    selection: &SyncSelection,
+    payloads: &BTreeMap<String, Vec<u8>>,
+) -> Result<OutgoingSnapshot> {
+    let remote = engine.fetch_remote_manifest(backend, master_key).await?;
+    let local = load_manifest(engine.staging_dir())?;
+    // Merge against a borrow so `remote` stays available for planning below;
+    // the manifest is tiny, so the None-branch clone is free.
+    let merged = match remote.as_ref() {
+        Some(remote) => Manifest::merge(&local, remote),
+        None => local.clone(),
+    };
+    let plan = plan_outgoing(&local, remote.as_ref(), payloads, selection);
+    let fingerprint = outgoing_fingerprint(selection, &merged, &plan, payloads);
+    Ok(OutgoingSnapshot {
+        merged_manifest: merged,
+        plan,
+        fingerprint,
+    })
+}
+
+/// Stable fingerprint binding a confirmed push preview to the exact effective plan
+/// (issue #170): the selection, every merged-manifest entry version, every planned
+/// action — concurrent entries carry their remote version + digest — and the
+/// payload digests this device would send, so an edit made between preview and
+/// apply invalidates the confirmation exactly like a remote move does.
+/// Deterministic: identical state always yields the same fingerprint.
+fn outgoing_fingerprint(
+    selection: &SyncSelection,
+    merged: &Manifest,
+    plan: &OutgoingPlan,
+    payloads: &BTreeMap<String, Vec<u8>>,
+) -> String {
+    let mut canonical = format!(
+        "selected={};skipped={}",
+        selection.selected.join(","),
+        selection.skipped.join(",")
+    );
+    for entry in &merged.entries {
+        // merge sorts by id, so iteration order is deterministic.
+        canonical.push_str(&format!(
+            "|{}:{}:{}:{}",
+            entry.id, entry.version_ms, entry.sha256, entry.deleted
+        ));
+    }
+    for change in &plan.changes {
+        let tag = match &change.action {
+            OutgoingAction::Unchanged => "unchanged".to_string(),
+            OutgoingAction::Replace => "replace".to_string(),
+            OutgoingAction::ConcurrentUpdate {
+                remote_version_ms,
+                remote_digest,
+            } => format!("concurrent:{remote_version_ms}:{remote_digest}"),
+        };
+        canonical.push_str(&format!("|{}:{}", change.entry_id, tag));
+    }
+    for id in selection.selected.iter() {
+        if let Some(payload) = payloads.get(id.as_str()) {
+            canonical.push_str(&format!("|payload:{}:{}", id, hex_sha256(payload)));
+        }
+    }
+    hex_sha256(canonical.as_bytes())
+}
+
+/// Issue #170 gate (mirror of [`require_matching_preview`]): apply proceeds only
+/// against a recomputed snapshot whose fingerprint equals the one captured when
+/// the user confirmed the preview. A changed plan (remote moved, local payload
+/// edited, selection retuned) means the user never saw what would happen — demand
+/// a fresh preview instead of silently pushing something else. Nothing is written
+/// on rejection.
+pub fn require_matching_outgoing_preview(
+    previewed_fingerprint: Option<&str>,
+    snapshot: &OutgoingSnapshot,
+) -> Result<()> {
+    match previewed_fingerprint {
+        None => anyhow::bail!(
+            "sync push requires a Preview first — no previewed push plan is on record for this run"
+        ),
+        Some(previewed) if previewed == snapshot.fingerprint => Ok(()),
+        Some(_) => anyhow::bail!(
+            "the effective push plan changed since the preview (remote or local state moved) \
+             — run Preview again and confirm the new plan; nothing was pushed"
+        ),
+    }
+}
+
+/// Issue #170 confirmation gate (mirror of [`apply_import`]'s conflict refusal):
+/// an unconfirmed preview carrying concurrent updates is refused outright, so
+/// another device's update can never be replaced silently.
+pub fn require_confirmed_outgoing(plan: &OutgoingPlan, confirmed: bool) -> Result<()> {
+    if !confirmed && !plan.conflicts().is_empty() {
+        let names: Vec<&str> = plan
+            .conflicts()
+            .iter()
+            .map(|c| c.entry_id.as_str())
+            .collect();
+        anyhow::bail!(
+            "sync push blocked: {} entr(ies) were updated on another device since this \
+             device last published ({}) — review the preview and confirm the replacement \
+             to proceed",
+            names.len(),
+            names.join(", ")
+        );
+    }
+    Ok(())
+}
+
+// ---------------------------------------------------------------------------
 // Session-key handling (invariant 2)
 // ---------------------------------------------------------------------------
 
@@ -1898,5 +2168,318 @@ mod tests {
 
         std::fs::remove_dir_all(&dir).ok();
         std::fs::remove_dir_all(paths.hosts_toml.parent().unwrap()).ok();
+    }
+
+    // ---------------------------------------------------------------------
+    // Issue #170 — outgoing (push) preview
+    // ---------------------------------------------------------------------
+
+    /// Build a payload bundle from (entry id, plaintext) pairs.
+    fn outgoing_bundle(entries: &[(&str, &[u8])]) -> BTreeMap<String, Vec<u8>> {
+        entries
+            .iter()
+            .map(|(id, bytes)| ((*id).to_string(), bytes.to_vec()))
+            .collect()
+    }
+
+    /// Issue #170 — the preview classifies each selected category against the
+    /// last published state (unchanged vs replace) and never writes: the remote
+    /// blob is byte-identical before and after a preview round.
+    #[tokio::test]
+    async fn outgoing_preview_reports_unchanged_and_changed_categories() {
+        let (dir, _other_engine, local_engine, backend) = import_fixture("outgoing-basic");
+        // This device publishes hosts once — its staging manifest now records
+        // that payload's digest as the last published state.
+        local_engine
+            .push_entry(&backend, ENTRY_HOSTS, b"hosts v1", "session-key")
+            .await
+            .expect("publish v1");
+        local_engine
+            .push_manifest_mirror(&backend, "session-key")
+            .await
+            .expect("mirror v1");
+
+        let selection = SyncSelection::all();
+        let blob_before = backend
+            .pull(ENTRY_HOSTS)
+            .await
+            .expect("pull")
+            .expect("blob present");
+
+        // Same payload as published → unchanged, and a no-op plan.
+        let snapshot = build_outgoing_snapshot(
+            &local_engine,
+            &backend,
+            "session-key",
+            &selection,
+            &outgoing_bundle(&[(ENTRY_HOSTS, b"hosts v1")]),
+        )
+        .await
+        .expect("snapshot");
+        assert!(matches!(
+            snapshot
+                .plan
+                .changes
+                .iter()
+                .find(|c| c.entry_id == ENTRY_HOSTS)
+                .unwrap()
+                .action,
+            OutgoingAction::Unchanged
+        ));
+        assert!(!snapshot.plan.has_changes());
+
+        // Edited payload → replace (remote is not newer than own publish).
+        let snapshot = build_outgoing_snapshot(
+            &local_engine,
+            &backend,
+            "session-key",
+            &selection,
+            &outgoing_bundle(&[(ENTRY_HOSTS, b"hosts v2")]),
+        )
+        .await
+        .expect("snapshot after edit");
+        assert!(matches!(
+            snapshot
+                .plan
+                .changes
+                .iter()
+                .find(|c| c.entry_id == ENTRY_HOSTS)
+                .unwrap()
+                .action,
+            OutgoingAction::Replace
+        ));
+        assert!(snapshot.plan.has_changes());
+
+        // Preview performed no writes: the stored blob is untouched.
+        let blob_after = backend
+            .pull(ENTRY_HOSTS)
+            .await
+            .expect("pull")
+            .expect("blob");
+        assert_eq!(blob_before, blob_after, "preview must never write");
+
+        std::fs::remove_dir_all(&dir).ok();
+    }
+
+    /// Issue #170 — deselected categories never appear in the outgoing plan:
+    /// only selected ids ride, exactly like the import side (#151).
+    #[tokio::test]
+    async fn deselected_categories_never_appear_in_outgoing_preview() {
+        let (dir, _other_engine, local_engine, backend) = import_fixture("outgoing-select");
+        local_engine
+            .push_entry(&backend, ENTRY_HOSTS, b"hosts v1", "session-key")
+            .await
+            .expect("publish");
+        local_engine
+            .push_manifest_mirror(&backend, "session-key")
+            .await
+            .expect("mirror");
+
+        // Only `settings` selected; hosts deselected.
+        let selection = SyncSelection::from_sync_entries(&[ENTRY_SETTINGS.to_string()]);
+        let snapshot = build_outgoing_snapshot(
+            &local_engine,
+            &backend,
+            "session-key",
+            &selection,
+            &outgoing_bundle(&[
+                (ENTRY_HOSTS, b"hosts v1"),
+                (ENTRY_SETTINGS, b"settings payload"),
+            ]),
+        )
+        .await
+        .expect("snapshot");
+        let planned: Vec<&str> = snapshot
+            .plan
+            .changes
+            .iter()
+            .map(|c| c.entry_id.as_str())
+            .collect();
+        assert_eq!(planned, vec![ENTRY_SETTINGS]);
+        assert!(selection.skipped.contains(&ENTRY_HOSTS.to_string()));
+
+        std::fs::remove_dir_all(&dir).ok();
+    }
+
+    /// Issue #170 — a remote copy newer than this device's own publish is a
+    /// concurrent update: it must be confirmed before replacing, and nothing
+    /// reaches the backend while unconfirmed.
+    #[tokio::test]
+    async fn concurrent_remote_update_requires_confirmation_before_replacing() {
+        let (dir, other_engine, local_engine, backend) = import_fixture("outgoing-conflict");
+        // This device publishes v1; another device later publishes different content.
+        local_engine
+            .push_entry(&backend, ENTRY_HOSTS, b"hosts v1", "session-key")
+            .await
+            .expect("publish v1");
+        local_engine
+            .push_manifest_mirror(&backend, "session-key")
+            .await
+            .expect("mirror v1");
+        // Guarantee a strictly newer version stamp than this device's publish.
+        tokio::time::sleep(std::time::Duration::from_millis(5)).await;
+        other_engine
+            .push_entry(&backend, ENTRY_HOSTS, b"other device v2", "session-key")
+            .await
+            .expect("remote push v2");
+        other_engine
+            .push_manifest_mirror(&backend, "session-key")
+            .await
+            .expect("mirror v2");
+
+        let selection = SyncSelection::all();
+        let snapshot = build_outgoing_snapshot(
+            &local_engine,
+            &backend,
+            "session-key",
+            &selection,
+            &outgoing_bundle(&[(ENTRY_HOSTS, b"hosts edited here")]),
+        )
+        .await
+        .expect("snapshot");
+        let change = snapshot
+            .plan
+            .changes
+            .iter()
+            .find(|c| c.entry_id == ENTRY_HOSTS)
+            .expect("hosts planned");
+        assert!(
+            matches!(change.action, OutgoingAction::ConcurrentUpdate { .. }),
+            "expected concurrent update, got {:?}",
+            change.action
+        );
+        assert_eq!(snapshot.plan.conflicts().len(), 1);
+
+        // Unconfirmed apply is refused outright — the remote copy survives.
+        let err = require_confirmed_outgoing(&snapshot.plan, false).expect_err("must block");
+        assert!(err.to_string().contains("confirm"), "{err}");
+        // Confirmed apply passes the gate (the actual push rides push_selected).
+        require_confirmed_outgoing(&snapshot.plan, true).expect("confirmed passes");
+
+        let blob = backend
+            .pull(ENTRY_HOSTS)
+            .await
+            .expect("pull")
+            .expect("blob");
+        assert_eq!(
+            decrypt_blob(&blob, "session-key").expect("decrypt"),
+            b"other device v2"[..],
+            "the other device's copy must survive an unconfirmed apply"
+        );
+
+        std::fs::remove_dir_all(&dir).ok();
+    }
+
+    /// Issue #170 mirror of `remote_change_between_preview_and_apply_forces_repreview`:
+    /// a remote move — or a local payload edit — between preview and apply changes
+    /// the fingerprint and forces a fresh preview; nothing is pushed on rejection.
+    #[tokio::test]
+    async fn remote_change_between_outgoing_preview_and_apply_forces_repreview() {
+        let (dir, other_engine, local_engine, backend) = import_fixture("outgoing-drift");
+        local_engine
+            .push_entry(&backend, ENTRY_HOSTS, b"hosts v1", "session-key")
+            .await
+            .expect("publish v1");
+        local_engine
+            .push_manifest_mirror(&backend, "session-key")
+            .await
+            .expect("mirror v1");
+
+        let selection = SyncSelection::all();
+        let bundle = outgoing_bundle(&[(ENTRY_HOSTS, b"hosts v1")]);
+        let before =
+            build_outgoing_snapshot(&local_engine, &backend, "session-key", &selection, &bundle)
+                .await
+                .expect("snapshot");
+
+        // No preview on record → apply refuses even before any drift.
+        let err = require_matching_outgoing_preview(None, &before).expect_err("needs preview");
+        assert!(err.to_string().contains("Preview"), "{err}");
+
+        // Another device publishes a newer version after the preview.
+        tokio::time::sleep(std::time::Duration::from_millis(5)).await;
+        other_engine
+            .push_entry(&backend, ENTRY_HOSTS, b"other device v2", "session-key")
+            .await
+            .expect("remote push v2");
+        other_engine
+            .push_manifest_mirror(&backend, "session-key")
+            .await
+            .expect("mirror v2");
+
+        let after =
+            build_outgoing_snapshot(&local_engine, &backend, "session-key", &selection, &bundle)
+                .await
+                .expect("snapshot after remote move");
+        assert_ne!(before.fingerprint, after.fingerprint);
+        let err = require_matching_outgoing_preview(Some(&before.fingerprint), &after)
+            .expect_err("must reject silent drift");
+        assert!(err.to_string().contains("Preview"), "{err}");
+
+        // A local payload edit between preview and apply is drift too: the
+        // fingerprint binds the exact digests this device would send.
+        let edited = outgoing_bundle(&[(ENTRY_HOSTS, b"hosts v1 - edited locally")]);
+        let local_drift =
+            build_outgoing_snapshot(&local_engine, &backend, "session-key", &selection, &edited)
+                .await
+                .expect("snapshot after local edit");
+        assert_ne!(before.fingerprint, local_drift.fingerprint);
+        require_matching_outgoing_preview(Some(&before.fingerprint), &local_drift)
+            .expect_err("must reject local drift");
+
+        std::fs::remove_dir_all(&dir).ok();
+    }
+
+    /// Issue #170 — a push whose every selected category is already up to date is
+    /// a clean no-op: `has_changes` is false, the fingerprint is deterministic, and
+    /// an empty selection plans nothing at all.
+    #[tokio::test]
+    async fn no_op_outgoing_push_is_reported_cleanly() {
+        let (dir, _other_engine, local_engine, backend) = import_fixture("outgoing-noop");
+        local_engine
+            .push_entry(&backend, ENTRY_HOSTS, b"hosts v1", "session-key")
+            .await
+            .expect("publish v1");
+        local_engine
+            .push_manifest_mirror(&backend, "session-key")
+            .await
+            .expect("mirror v1");
+
+        let bundle = outgoing_bundle(&[(ENTRY_HOSTS, b"hosts v1")]);
+        let selection = SyncSelection::all();
+        let first =
+            build_outgoing_snapshot(&local_engine, &backend, "session-key", &selection, &bundle)
+                .await
+                .expect("snapshot 1");
+        let second =
+            build_outgoing_snapshot(&local_engine, &backend, "session-key", &selection, &bundle)
+                .await
+                .expect("snapshot 2");
+        assert!(!first.plan.has_changes());
+        assert!(first
+            .plan
+            .changes
+            .iter()
+            .all(|c| matches!(c.action, OutgoingAction::Unchanged)));
+        // Deterministic: identical state always yields the same fingerprint, so
+        // the confirmed preview binds cleanly to an unchanged apply.
+        assert_eq!(first.fingerprint, second.fingerprint);
+        require_matching_outgoing_preview(Some(&first.fingerprint), &second)
+            .expect("binding holds");
+
+        // Nothing selected → nothing planned → also a no-op.
+        let empty = build_outgoing_snapshot(
+            &local_engine,
+            &backend,
+            "session-key",
+            &SyncSelection::from_sync_entries(&[]),
+            &bundle,
+        )
+        .await
+        .expect("empty snapshot");
+        assert!(empty.plan.changes.is_empty());
+        assert!(!empty.plan.has_changes());
+
+        std::fs::remove_dir_all(&dir).ok();
     }
 }

@@ -1050,6 +1050,38 @@ async syncPush(masterKey: string) : Promise<Result<SyncPushReportDto, string>> {
 }
 },
 /**
+ * Issue #170 — preview what pushing this device to the cloud would do, BEFORE
+ * anything is sealed or sent. Pure: fetches the remote manifest mirror (a read)
+ * and classifies each selected category against the last published state; no
+ * blob is written and no restore point is sealed. The fingerprint recorded here
+ * binds `sync_push_apply` to exactly this plan — the outgoing mirror of issue #150.
+ */
+async syncPushPreview(masterKey: string) : Promise<Result<SyncPushPreviewDto, string>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("sync_push_preview", { masterKey }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
+ * Issue #170 — apply a previewed push. Mirrors `sync_apply` exactly: recompute
+ * the effective snapshot through the same path the preview used, refuse to push
+ * anything whose fingerprint differs from the confirmed one (remote or local
+ * state moved → demand a fresh preview), and refuse concurrent updates without
+ * explicit confirmation. An all-unchanged plan is reported as a clean no-op
+ * without touching the backend; partial-push and restore-point warnings still
+ * ride `warnings` (issue #122).
+ */
+async syncPushApply(masterKey: string, confirmConflicts: boolean) : Promise<Result<SyncPushReportDto, string>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("sync_push_apply", { masterKey, confirmConflicts }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
  * List every completed restore generation, newest semantics left to the caller.
  * Metadata only — no sync key needed, nothing decrypted, zero writes.
  */
@@ -1901,6 +1933,21 @@ applied: string[];
  * Entry ids intentionally left alone (unchanged / reference-only / unconfirmed).
  */
 skipped: string[] }
+/**
+ * One planned outgoing change for the push preview list — rendered verbatim from
+ * the core's [`OutgoingAction::summary`]; nothing is written before the user has
+ * seen it (issue #170).
+ */
+export type SyncOutgoingChangeDto = { entryId: string; 
+/**
+ * Human-readable one-liner ("replace the remote copy with this device's version", …).
+ */
+summary: string; 
+/**
+ * True when another device published a newer version since this device last
+ * published and apply requires explicit confirmation before replacing it.
+ */
+isConflict: boolean }
 export type SyncPlanDto = { direction: string; localRoot: string; remoteRoot: string; entries: SyncEntryDto[]; newCount: number; changedCount: number; unchangedCount: number; targetOnlyCount: number }
 /**
  * The full preview of an import: every allowlisted change plus whether any
@@ -1926,6 +1973,37 @@ selectedEntries: string[];
  */
 skippedEntries: string[] }
 /**
+ * The full preview of a push (issue #170): every selected category's outgoing
+ * action, the conflicts that would need confirming, and the credential-free
+ * target. The outgoing mirror of [`SyncPreviewDto`]; nothing is written here.
+ */
+export type SyncPushPreviewDto = { changes: SyncOutgoingChangeDto[]; 
+/**
+ * How many changes are concurrent updates requiring confirmation.
+ */
+conflictCount: number; 
+/**
+ * True when at least one entry would change remote state.
+ */
+hasChanges: boolean; 
+/**
+ * True when every selected category is already up to date — applying would
+ * move nothing and the round is reported as a clean no-op.
+ */
+noOp: boolean; 
+/**
+ * Backend/account/URL the push would target — never credentials.
+ */
+target: SyncPushTargetDto; 
+/**
+ * Allowlisted categories this push carries.
+ */
+selectedEntries: string[]; 
+/**
+ * Allowlisted categories deselected on this machine: never sealed or pushed.
+ */
+skippedEntries: string[] }
+/**
  * What one manual push achieved, split so the UI can show a clean success, a
  * partial success with warnings, or an error — and whether a local restore
  * point was sealed for what landed (issue #122). `Err` means nothing reached
@@ -1943,7 +2021,32 @@ warnings: string[];
 /**
  * Whether a sealed restore generation covers `pushed`.
  */
-historyRecorded: boolean }
+historyRecorded: boolean; 
+/**
+ * Issue #170: true when the round moved nothing — every selected category
+ * was already up to date (or nothing was selected). Reported explicitly so
+ * an empty push is never mistaken for a silent failure.
+ */
+noOp: boolean }
+/**
+ * Where a push would land — backend kind, URL and account name only. Issue #170:
+ * the preview names the target WITHOUT credentials; the WebDAV password never
+ * leaves this process and any `user:pass@` userinfo embedded in the URL is
+ * redacted here so no secret can ride into the DTO or the UI.
+ */
+export type SyncPushTargetDto = { 
+/**
+ * `"local"` or `"webdav"`.
+ */
+backend: string; 
+/**
+ * Base URL with any embedded userinfo redacted; empty for the local backend.
+ */
+url: string; 
+/**
+ * Basic-auth account name (not a secret); empty means anonymous access.
+ */
+username: string }
 export type SystemdListDto = { available: boolean; units: SystemdUnitDto[] }
 export type SystemdUnitDto = { name: string; loadState: string; activeState: string; subState: string; description: string }
 /**

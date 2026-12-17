@@ -153,6 +153,12 @@ pub struct GuiState {
     /// demands a fresh preview instead of silently applying something else.
     /// Cleared after a successful apply; gone when the process exits.
     preview_fingerprint: Arc<Mutex<Option<String>>>,
+    /// Fingerprint of the OUTGOING push plan the user last confirmed through the
+    /// push Preview (issue #170): memory only, per run — the outgoing mirror of
+    /// `preview_fingerprint`. `sync_push_apply` recomputes the effective plan and
+    /// proceeds only while it matches this fingerprint. Cleared after apply or a
+    /// no-op round; gone when the process exits.
+    push_preview_fingerprint: Arc<Mutex<Option<String>>>,
     /// Shared engine channel the bridge drains; cloned to `PollManager`/`PtyManager`.
     engine_tx: mpsc::Sender<CoreEvent>,
 }
@@ -184,6 +190,7 @@ impl GuiState {
             vault_declined: AtomicBool::new(false),
             sync_key: Arc::new(Mutex::new(None)),
             preview_fingerprint: Arc::new(Mutex::new(None)),
+            push_preview_fingerprint: Arc::new(Mutex::new(None)),
             engine_tx,
         }
     }
@@ -243,6 +250,32 @@ impl GuiState {
     pub fn clear_preview_fingerprint(&self) {
         *self
             .preview_fingerprint
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner()) = None;
+    }
+
+    /// Record the fingerprint of the push plan just previewed (issue #170). Memory
+    /// only — never persisted; `sync_push_apply` binds its confirmation to it.
+    pub fn set_push_preview_fingerprint(&self, fingerprint: &str) {
+        *self
+            .push_preview_fingerprint
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner()) = Some(fingerprint.to_string());
+    }
+
+    /// Snapshot of the previewed push-plan fingerprint, if a push preview ran this run.
+    pub fn push_preview_fingerprint(&self) -> Option<String> {
+        self.push_preview_fingerprint
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner())
+            .clone()
+    }
+
+    /// Drop the push fingerprint after an applied (or no-op) push: a second apply
+    /// needs a fresh preview, because remote state just moved.
+    pub fn clear_push_preview_fingerprint(&self) {
+        *self
+            .push_preview_fingerprint
             .lock()
             .unwrap_or_else(|poisoned| poisoned.into_inner()) = None;
     }

@@ -8,6 +8,7 @@
     CloudSyncStatusDto,
     GenerationMetaDto,
     SyncPreviewDto,
+    SyncPushPreviewDto,
     UpdateConfigDto
   } from '#lib/bindings';
   import { Surface, Icon } from '#lib/theme';
@@ -37,6 +38,8 @@
     previewSync,
     applySync,
     pushSync,
+    previewPushSync,
+    applyPushSync,
     listSyncHistory,
     previewRestore,
     applyRestore,
@@ -103,6 +106,19 @@
   // shown like an error but not fatal; the push itself succeeded.
   let syncWarning = $state<string | null>(null);
   let syncPreviewResult = $state<SyncPreviewDto | null>(null);
+  // Issue issue 170 — outgoing push preview: the mirror of the import-preview flow below.
+  // "Preview push" classifies every selected entry against the remote manifest without
+  // writing anything; Confirm applies through `sync_push_apply`, which is fingerprint-
+  // bound to exactly this preview (a changed plan demands a re-preview, never a silent push).
+  let pushPreview = $state<SyncPushPreviewDto | null>(null);
+  // Per-entry review checkboxes: every listed action must stay checked for Confirm to arm.
+  // The backend pushes exactly the previewed plan, so unchecking means "stop and re-preview"
+  // rather than a partial push (selective-sync toggles above govern what is selected).
+  let pushChecked = $state<Record<string, boolean>>({});
+
+  const pushAllChecked = $derived(
+    pushPreview !== null && pushPreview.changes.every((c) => pushChecked[c.entryId] === true),
+  );
 
   function applySyncStatus(status: CloudSyncStatusDto): void {
     syncStatus = status;
@@ -213,6 +229,50 @@
       void loadHistory(); // a successful push sealed a new restore generation (issue 106)
     } catch (e) {
       syncError = message(e);
+    } finally {
+      syncBusy = false;
+    }
+  }
+
+  async function runPushPreview(): Promise<void> {
+    if (syncKey === '') {
+      syncError = 'Enter the session sync key to preview a push.';
+      return;
+    }
+    syncBusy = true;
+    syncError = null;
+    syncNotice = null;
+    syncWarning = null;
+    pushPreview = null;
+    try {
+      pushPreview = await previewPushSync(syncKey);
+      pushChecked = Object.fromEntries(pushPreview.changes.map((c) => [c.entryId, true]));
+    } catch (e) {
+      syncError = message(e);
+    } finally {
+      syncBusy = false;
+    }
+  }
+
+  // Confirm exists only after a preview and only while every listed change is checked;
+  // `confirm_conflicts` mirrors the import flow — conflicts are confirmed by this click.
+  async function runPushApply(): Promise<void> {
+    if (pushPreview === null || !pushAllChecked) return;
+    syncBusy = true;
+    syncError = null;
+    syncNotice = null;
+    syncWarning = null;
+    try {
+      const result = await applyPushSync(syncKey, pushPreview.conflictCount > 0);
+      syncNotice = `Pushed: ${result.pushed.join(', ')}.`;
+      if (result.warnings.length > 0) syncWarning = result.warnings.join(' ');
+      pushPreview = null;
+      void loadHistory(); // a successful push sealed a new restore generation (issue 106)
+    } catch (e) {
+      const msg = message(e);
+      syncError = msg.includes('changed since the preview')
+        ? 'The push plan changed since the preview — re-run “Preview push” and confirm the new plan.'
+        : msg;
     } finally {
       syncBusy = false;
     }
@@ -1055,15 +1115,19 @@ async function saveGeneral() {
             </p>
           {/if}
 
-          <!-- Background periodic sync (#99): opt-in timer that pushes this device's
-               selected entries on a cadence. Requires cloud-sync itself to be enabled;
-               stays dormant until the session key has been entered once this run. -->
+          <!-- Periodic sync (#99, honesty pass for issue 169): opt-in in-process timer that
+               pushes this device's selected entries on a cadence. It runs ONLY while the
+               app is running — on Android the OS suspends it in the background, so the
+               label must not promise durable scheduling (WorkManager deferred: needs a
+               physical device to verify). -->
           <div class="border-t border-default pt-4">
             <div class="flex items-center justify-between gap-4">
               <div>
-                <p class="text-sm">Background periodic sync</p>
+                <p class="text-sm">Periodic sync</p>
                 <p class="text-xs text-muted">
-                  Pushes this device's selected entries every N minutes. Imports always stay manual
+                  Pushes this device's selected entries every N minutes while the app is
+                  running. On Android the timer pauses when the app is backgrounded or
+                  closed — it is not a durable OS schedule (yet). Imports always stay manual
                   (preview → confirm). The session key must be entered once per run (Preview or
                   Push) — it is held in memory only and never written to disk.
                 </p>
@@ -1072,7 +1136,7 @@ async function saveGeneral() {
                 type="button"
                 role="switch"
                 aria-checked={bgSync}
-                aria-label="Background periodic sync"
+                aria-label="Periodic sync (active only while the app runs)"
                 disabled={syncBusy || !syncEnabled}
                 onclick={() => {
                   bgSync = !bgSync;
@@ -1102,6 +1166,13 @@ async function saveGeneral() {
               />
               <span class="text-xs text-muted">minutes (5–10080)</span>
             </div>
+            {#if bgSync && syncEnabled}
+              <p class="mt-2 text-xs text-status-warn">
+                Active while the app runs. On Android it stops when you leave the app —
+                reopening ValkyrieSSH resumes the schedule (the session key must be entered
+                again after a restart).
+              </p>
+            {/if}
           </div>
 
           <div class="space-y-3 border-t border-default pt-4">
@@ -1137,6 +1208,14 @@ async function saveGeneral() {
               >
                 Save this device to cloud
               </button>
+              <button
+                type="button"
+                class="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-strong px-4 py-1.5 text-sm text-fg transition hover:bg-accent hover:text-accent-fg disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"
+                disabled={syncBusy || !syncEnabled}
+                onclick={runPushPreview}
+              >
+                Preview push
+              </button>
               {#if syncPreviewResult !== null}
                 <button
                   type="button"
@@ -1147,6 +1226,18 @@ async function saveGeneral() {
                   {syncPreviewResult.conflictCount > 0 ? 'Apply import (confirm overwrite)' : 'Apply import'}
                 </button>
               {/if}
+              {#if pushPreview !== null}
+                <button
+                  type="button"
+                  class="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-strong px-4 py-1.5 text-sm text-fg transition hover:bg-accent hover:text-accent-fg disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"
+                  disabled={syncBusy || !pushAllChecked}
+                  onclick={runPushApply}
+                >
+                  {pushPreview.conflictCount > 0
+                    ? `Confirm push (overwrite ${pushPreview.conflictCount})`
+                    : 'Confirm push'}
+                </button>
+              {/if}
             </div>
             <!-- Direction-explicit helper copy: the two verbs read almost identically at a glance,
                  and on a phone a silently-disabled button or a slow round looks like "nothing happened". -->
@@ -1154,6 +1245,8 @@ async function saveGeneral() {
               “Preview import from cloud” fetches what your cloud stores and lists exactly what would
               change on this device — nothing is written until you press “Apply import”. “Save this
               device to cloud” uploads this device’s selected entries (hosts, settings) right away.
+              “Preview push” lists exactly what an upload would change remotely — nothing is written
+              until you press “Confirm push”.
             </p>
             {#if !syncEnabled}
               <p class="text-xs text-status-warn">
@@ -1193,6 +1286,46 @@ async function saveGeneral() {
               {:else if !syncPreviewResult.hasLocalChanges}
                 <p class="text-xs text-muted">Nothing to import — local state already matches.</p>
               {/if}
+            {/if}
+            {#if pushPreview !== null}
+              <div class="space-y-2 rounded-lg border border-default p-3">
+                <p class="text-sm">
+                  Push preview — target <span class="font-mono">{pushPreview.target.backend}</span>
+                  {pushPreview.target.url === '' ? '' : ` (${pushPreview.target.url})`} as{' '}
+                  {pushPreview.target.username}.
+                </p>
+                {#if pushPreview.changes.length > 0}
+                  <p class="text-xs text-muted">
+                    {pushPreview.changes.length} outgoing change(s) — check each one to arm Confirm;
+                    the backend pushes exactly this previewed plan.
+                  </p>
+                  <ul class="space-y-1 text-xs">
+                    {#each pushPreview.changes as change (change.entryId)}
+                      <li class="flex items-start gap-2">
+                        <input type="checkbox" class="mt-0.5" bind:checked={pushChecked[change.entryId]} />
+                        <span class="shrink-0 font-mono text-muted">{change.entryId}</span>
+                        <span class={change.isConflict ? 'text-status-warn' : 'text-muted'}>{change.summary}</span>
+                      </li>
+                    {/each}
+                  </ul>
+                {:else}
+                  <p class="text-xs text-muted">Nothing to push — every selected entry is already up to date in the cloud.</p>
+                {/if}
+                {#if pushPreview.skippedEntries.length > 0}
+                  <p class="text-xs text-muted">
+                    Pushing {pushPreview.selectedEntries.join(', ')} — skipped per your selective-sync
+                    settings: {pushPreview.skippedEntries.join(', ')}.
+                  </p>
+                {/if}
+                {#if pushPreview.conflictCount > 0}
+                  <p class="text-xs text-status-warn">
+                    {pushPreview.conflictCount} entr(ies) were updated on another device since this device
+                    last published — Confirm replaces the remote copies after your confirmation.
+                  </p>
+                {:else if pushPreview.changes.length > 0 && !pushAllChecked}
+                  <p class="text-xs text-status-warn">Confirm stays disabled until every listed change is checked.</p>
+                {/if}
+              </div>
             {/if}
             {#if syncError !== null}
               <p class="text-xs text-status-warn">{syncError}</p>
