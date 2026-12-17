@@ -11,6 +11,18 @@ Versions follow [Semantic Versioning](https://semver.org/).
 
 ---
 
+## 2.8.0 (2026-12-18)
+
+### Added
+- **Push preview for outgoing cloud sync** — preview the exact push plan before it overwrites anything; every planned change is bound to one fingerprint and `sync_push_apply` refuses a plan that changed since the preview. The Settings cloud-sync section gains the Preview push → Confirm flow mirroring the import preview (#170).
+- **Device-bound vault layer** — on Android the vault master-key material can optionally be wrapped with an OS-Keystore-stored device key (`vault_device::DeviceVaultLayer`). Additive over FileVault: the blob and disk layout are untouched, the master password stays the recovery path, keystore invalidation surfaces as a typed signal with an explicit recovery route — never a silent reset (#172, in-repo portion; physical-device proof remains #96 phase 4).
+
+### Changed
+- **Honest periodic-sync labeling** — the opt-in background timer is now labeled and described as active only while the app runs; on Android it pauses when the app is backgrounded. Durable OS scheduling (WorkManager bridge) is deferred until it can be verified on a physical device (#169).
+- **Phone-first shell** — an overflow (⋯) menu carries SFTP actions on narrow screens, sidebar collapse state survives viewport changes, and 375×667 layouts have no horizontal overflow; covered by a new mobile e2e spec across five phone viewports (#167).
+
+---
+
 ## 2.7.6 (2026-12-18)
 
 ### Fixed
