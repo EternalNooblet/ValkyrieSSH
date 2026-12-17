@@ -11,6 +11,17 @@ Versions follow [Semantic Versioning](https://semver.org/).
 
 ---
 
+## 2.7.6 (2026-12-18)
+
+### Fixed
+- **Key setup no longer panics on malformed keys (#174):** `build_authorized_keys_command` returns a normal error ("not valid public-key content", "unrecognized key type") when the copied public-key file contains garbage, instead of crashing the app; callers surface it as a regular failure message. Unit test covers garbage input.
+- **Recoverable lock poisoning in GUI and SFTP (#175):** all 83 `expect("… lock poisoned")` sites across the GUI state (hosts, groups, settings, tags, sessions, transfers), SFTP command queue and vault commands now recover the guard via `PoisonError::into_inner` — a panicked background worker no longer takes down host editing, file browsing or credential storage.
+
+### Kept as-is
+- The `getrandom` fail-fast in the encrypted vault (#175 note) stays deliberately: losing the OS entropy source is unrecoverable for a vault, so aborting with a clear message beats silent degradation. Rationale recorded on the issue.
+
+---
+
 ## 2.7.5 (2026-12-17)
 
 ### Added
