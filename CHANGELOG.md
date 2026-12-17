@@ -11,6 +11,18 @@ Versions follow [Semantic Versioning](https://semver.org/).
 
 ---
 
+## 2.7.3 (2026-12-17)
+
+### Added
+- **Vault-stored assistant API key (#149):** the optional AI assistant's provider API key can be stored in the encrypted vault instead of plaintext configuration.
+- **Android release-APK pipeline (#163/#165):** CI builds a V2-signed RELEASE-variant APK (~9 MB, optimized and stripped) and attaches it to GitHub releases as `Valkyriessh(<version>).apk`.
+
+### Fixed
+- **Sync apply matches preview (#150):** applying a cloud-sync update now uses the same merged manifest that was shown in the preview.
+- **Selective sync enforced everywhere (#151):** pull, preview and apply all honour the selective-sync category settings.
+
+---
+
 ## 2.7.1 (2026-12-16)
 
 ### Added
