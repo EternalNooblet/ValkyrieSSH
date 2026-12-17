@@ -367,7 +367,9 @@
           <span class="text-xs">Stored outside config.toml with owner-only permissions; sent only as a Bearer header, never logged or shown again.</span>
         </label>
       </div>
-      <div class="mt-3 flex items-center gap-2">
+      <!-- Wraps on narrow (phone) screens so Save / Test connection / key controls stack
+           underneath each other instead of overflowing the menu width. -->
+      <div class="mt-3 flex flex-wrap items-center gap-2">
         <Button variant="primary" onclick={() => void saveSettings()}>Save</Button>
         <Button variant="secondary" disabled={testing} onclick={() => void runConnectionTest()}>
           {testing ? 'Testing…' : 'Test connection'}

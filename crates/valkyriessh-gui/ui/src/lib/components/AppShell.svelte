@@ -45,8 +45,11 @@
 
 <svelte:window onkeydown={onKeydown} />
 
+<!-- Safe-area padding keeps the app full-screen (webview extends under the Android
+     status/nav bars via viewport-fit=cover) while pushing all chrome clear of them;
+     env() insets are 0 on desktop, so Windows/macOS/Linux layouts are untouched. -->
 <div
-  class="relative grid h-screen grid-rows-[1fr_auto] overflow-hidden bg-bg text-fg transition-[grid-template-columns] duration-200 ease-out {$sidebarCollapsed
+  class="relative grid h-screen grid-rows-[1fr_auto] overflow-hidden bg-bg text-fg transition-[grid-template-columns] duration-200 ease-out pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)] pl-[env(safe-area-inset-left)] pr-[env(safe-area-inset-right)] {$sidebarCollapsed
     ? 'grid-cols-[var(--rail-w)_1fr]'
     : 'grid-cols-[15rem_1fr]'}"
 >

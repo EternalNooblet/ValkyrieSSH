@@ -1115,6 +1115,10 @@ async function saveGeneral() {
                 placeholder="Entered per call — held in memory only"
                 class="w-full rounded-lg border border-default bg-surface px-3 py-2 text-sm"
               />
+              <p class="mt-1 text-xs text-muted">
+                Must be the same phrase on every device — blobs are sealed with it, so a different key on another
+                device makes its imports undecryptable. It is entered per call and never stored.
+              </p>
             </div>
             <div class="flex flex-wrap gap-2">
               <button
