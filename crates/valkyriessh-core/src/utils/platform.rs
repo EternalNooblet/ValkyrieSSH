@@ -23,7 +23,7 @@ pub const PORTABLE_MARKER_FILES: [&str; 2] = ["VSK-PORTRABLE.txt", "Portable.dat
 ///
 /// Uses the `dirs` crate so we never hardcode `~`.
 pub fn ssh_config_path() -> Option<PathBuf> {
-    dirs::home_dir().map(|h| h.join(".ssh").join("config"))
+    home_dir().map(|h| h.join(".ssh").join("config"))
 }
 
 /// Process-wide config-directory override, set exactly once at startup on mobile.
@@ -34,6 +34,32 @@ static CONFIG_DIR_OVERRIDE: OnceLock<PathBuf> = OnceLock::new();
 /// cannot relocate an already-open vault.
 pub fn set_config_dir_override(dir: PathBuf) {
     let _ = CONFIG_DIR_OVERRIDE.set(dir);
+}
+
+/// Process-wide home-directory override, set exactly once at startup on mobile.
+static HOME_OVERRIDE: OnceLock<PathBuf> = OnceLock::new();
+
+/// Inject the app's home directory (mobile shells only -- Tauri's path API is the
+/// source of truth there). First-wins, like [`set_config_dir_override`]: every
+/// `~/.ssh`-relative path -- known_hosts, the default identity keys, generated
+/// keys and the ssh_config include base -- then resolves under the app-private
+/// dir instead of collapsing. Android ships no HOME environment, so without this
+/// every host-key check refused the connection: "no home directory found".
+pub fn set_home_override(dir: PathBuf) {
+    let _ = HOME_OVERRIDE.set(dir);
+}
+
+/// Home resolution with the override as an explicit parameter, so tests can
+/// exercise both branches without touching process-wide state.
+pub fn home_dir_in(override_dir: Option<PathBuf>) -> Option<PathBuf> {
+    override_dir.or_else(dirs::home_dir)
+}
+
+/// The user's home directory for `~/.ssh`-relative paths: the mobile override
+/// when set, otherwise the platform default. Desktop never sets it and resolves
+/// exactly as before.
+pub fn home_dir() -> Option<PathBuf> {
+    home_dir_in(HOME_OVERRIDE.get().cloned())
 }
 
 /// Returns the application config directory.
@@ -270,7 +296,17 @@ mod portable_mode_tests {
     fn unmarked_without_platform_base_returns_none() {
         let tmp = tempfile::TempDir::new().unwrap();
         let exe_dir = make_dir(&tmp.path().join("exe"));
-
         assert_eq!(resolve_app_data_dir(&exe_dir, None), None);
+    }
+
+    #[test]
+    fn a_home_override_wins_over_the_platform_default() {
+        let tmp = tempfile::TempDir::new().unwrap();
+        // Mobile injects Tauri's app-private dir: every `~/.ssh`-relative path
+        // resolves under it, whatever the environment says.
+        assert_eq!(
+            home_dir_in(Some(tmp.path().to_path_buf())),
+            Some(tmp.path().to_path_buf())
+        );
     }
 }

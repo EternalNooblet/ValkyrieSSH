@@ -34,9 +34,11 @@ pub(crate) fn path() -> Option<PathBuf> {
     home().map(|home| home.join(".ssh").join("known_hosts"))
 }
 
-// `USERPROFILE` first on Windows, as russh-keys resolves its own file.
+// `USERPROFILE` first on Windows (via `dirs`), as russh-keys resolves its own
+// file. On mobile the injected override wins: Android ships no HOME environment,
+// and without a home every check refuses -- "no home directory found".
 fn home() -> Option<PathBuf> {
-    std::env::home_dir()
+    crate::utils::platform::home_dir()
 }
 
 #[cfg(windows)]

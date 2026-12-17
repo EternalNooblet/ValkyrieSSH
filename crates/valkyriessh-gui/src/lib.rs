@@ -463,7 +463,14 @@ pub fn run() {
             #[cfg(target_os = "android")]
             {
                 match app.path().app_config_dir() {
-                    Ok(dir) => valkyriessh_core::utils::platform::set_config_dir_override(dir),
+                    Ok(dir) => {
+                        valkyriessh_core::utils::platform::set_config_dir_override(dir.clone());
+                        // The same app-private dir doubles as "home" for the `~/.ssh` family --
+                        // known_hosts, default identity keys, generated keys and the ssh_config
+                        // include base. Without it every host-key check on a phone refuses with
+                        // "no home directory found".
+                        valkyriessh_core::utils::platform::set_home_override(dir);
+                    }
                     Err(err) => eprintln!(
                         "ValkyrieSSH: Android config directory unavailable ({err}) -- persistence disabled this session"
                     ),

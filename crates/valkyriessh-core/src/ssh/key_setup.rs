@@ -267,7 +267,7 @@ pub async fn generate_key_pair(host_name: &str, key_type: KeyType) -> Result<(Pa
     let sanitized = sanitize_hostname(host_name);
     let key_filename = format!("omnyssh_{}_{}", sanitized, key_type.extension());
 
-    let ssh_dir = dirs::home_dir()
+    let ssh_dir = crate::utils::platform::home_dir()
         .ok_or_else(|| anyhow!("Cannot determine home directory"))?
         .join(".ssh");
 
