@@ -38,7 +38,22 @@
 //! | Android backend compiles for `aarch64-linux-android` (`cargo check`) | see PR body; local cross-check recorded there, plus CI once phase 1 (#142) is merged |
 //! | Kotlin `KeystoreBridge.kt` compiles into the shipped debug APK | **done (JNI boundary hardening)** — android.yml installs the bridge into the scaffold and Gradle compiles it; a host-side test pins its signatures to [`SIG_STORE`]/[`SIG_LOAD`]/[`SIG_DELETE`] |
 //! | Kotlin `KeystoreBridge.kt` behaviour against a real device Keystore | **NOT proven** — runtime proof on a physical device is phase 4 (issue #96) |
-//! | Any production code path using `SecretStore` | **none yet, deliberately** — wiring lands with the sync/mobile work; PR #141 owns the sync files and must not be disturbed here. |
+//! | Production consumer of `SecretStore` | **wired (host-tested)** via [`crate::vault_device`] (issue #172): the device vault layer composes this trait as an ADDITIONAL OS-backed protection around FileVault — desktop keeps FileVault byte-identical because the seam reports inactive there. Physical-device runtime proof is still pending (issue #96 phase 4). |
+//!
+//! ## Device layer, invalidation and the biometric gate (issue #172)
+//!
+//! - The keystore store participates in the real secret path only through
+//!   [`crate::vault_device::select_device_layer`], which returns `None` wherever no
+//!   hardware-backed handle was injected — never a plaintext fallback.
+//! - [`SecretStoreError::failure`] maps KeyPermanentlyInvalidatedException-class
+//!   failures to [`SecretStoreFailure::KeystoreInvalidated`]: a typed recovery signal.
+//!   Nothing in this path resets or deletes key material silently; explicit
+//!   re-enrolment ([`crate::vault_device::DeviceVaultLayer::recover_after_invalidation`])
+//!   is the only sanctioned replace route, and vault secrets are never touched —
+//!   the master password remains the recovery/export path.
+//! - The biometric user-auth gate in `KeystoreBridge.kt` (`BIOMETRIC_GATE_ENABLED`)
+//!   stays opt-in (false). Flipping it is a phase-5 decision point, pinned by the
+//!   host test below; this change does not flip it.
 
 use std::collections::BTreeMap;
 use std::sync::RwLock;
@@ -54,6 +69,36 @@ pub struct SecretStoreError(pub String);
 impl SecretStoreError {
     fn backend(msg: impl Into<String>) -> Self {
         Self(msg.into())
+    }
+}
+
+/// Typed outcome of a [`SecretStoreError`] — which recovery path applies.
+///
+/// Classification is deliberately string-based and platform-neutral so host tests
+/// can exercise it without a device: any backend that surfaces the
+/// KeyPermanentlyInvalidatedException class name (or its plain-English phrasing)
+/// lands on [`SecretStoreFailure::KeystoreInvalidated`]. The Android JNI path
+/// benefits automatically because exception text rides through
+/// [`crate::secrets::android::from_jni`] error messages.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum SecretStoreFailure {
+    /// Generic backend failure; surface or retry as-is.
+    Backend,
+    /// The Keystore key was permanently invalidated (KeyPermanentlyInvalidatedException
+    /// class). Recovery must be EXPLICIT re-enrolment — never an automatic reset or
+    /// silent delete, and never treated as "absent".
+    KeystoreInvalidated,
+}
+
+impl SecretStoreError {
+    /// Typed recovery signal for this failure (see [`SecretStoreFailure`]).
+    pub fn failure(&self) -> SecretStoreFailure {
+        let msg = self.0.to_ascii_lowercase();
+        if msg.contains("keypermanentlyinvalidated") || msg.contains("permanently invalidated") {
+            SecretStoreFailure::KeystoreInvalidated
+        } else {
+            SecretStoreFailure::Backend
+        }
     }
 }
 
@@ -396,6 +441,42 @@ mod tests {
         let err = SecretStoreError::backend("synthetic");
         assert!(format!("{err:?}").contains("synthetic"));
         assert!(!format!("{err:?}").contains("secret-material"));
+    }
+
+    /// Issue #172: KeyPermanentlyInvalidatedException-class failures must map to a
+    /// typed recovery signal — host-testable without a device, and the same
+    /// classifier the Android JNI path feeds through its error messages.
+    #[test]
+    fn invalidation_errors_classify_as_typed_recovery_signal() {
+        let invalidated = SecretStoreError::backend(
+            "android.security.keystore.KeyPermanentlyInvalidatedException: key \
+             permanently invalidated after credential re-enrolment",
+        );
+        assert_eq!(
+            invalidated.failure(),
+            SecretStoreFailure::KeystoreInvalidated
+        );
+
+        // Plain-English phrasing classifies too (a backend that localises the message).
+        let plain = SecretStoreError::backend("the keystore key was permanently invalidated");
+        assert_eq!(plain.failure(), SecretStoreFailure::KeystoreInvalidated);
+
+        // Everything else stays a generic backend failure — never misclassified as
+        // invalidation (which would invite an unnecessary re-enrolment).
+        let generic = SecretStoreError::backend("keystore transport failure");
+        assert_eq!(generic.failure(), SecretStoreFailure::Backend);
+    }
+
+    /// Issue #172 deliverable: the biometric user-auth gate stays OPT-IN. Flipping
+    /// `BIOMETRIC_GATE_ENABLED` in KeystoreBridge.kt is a phase-5 decision point and
+    /// must fail this test until that decision is made deliberately.
+    #[test]
+    fn biometric_gate_stays_opt_in_pending_phase5_decision() {
+        assert!(
+            KEYSTORE_BRIDGE_KT.contains("BIOMETRIC_GATE_ENABLED = false"),
+            "biometric gate must remain disabled (opt-in) until the phase-5 decision; \
+             flipping it is a deliberate change that updates this test"
+        );
     }
 
     /// Phase-2 honesty gate: the Android backend is cfg-gated and must NOT be

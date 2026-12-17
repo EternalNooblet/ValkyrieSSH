@@ -15,10 +15,14 @@
 //!   floor, identical parameters on every platform.
 //! - **AI endpoint key (#149)**: the optional assistant API key also lives in this
 //!   blob, under the dotted entry `ai.api_key` ([`crate::ai::AI_API_KEY_ENTRY`]).
-//!   This vault is the documented production store for it — NOT `secrets.rs`, whose
-//!   platform-neutral interface has no production consumer yet (its Android Keystore
-//!   adapter is deliberately not wired into this path). Cloud-sync reference lists
-//!   stay host-scoped: app-level entries like this one are filtered out of them.
+//!   This vault is the documented production store for it, and remains the source of
+//!   truth and the recovery/export path for everything below. `secrets.rs` gained a
+//!   production consumer via [`crate::vault_device`] (issue #172): on Android an
+//!   OS-backed keystore-held device key can wrap this vault's derived master-key
+//!   material as an ADDITIONAL protection layer — it never replaces or weakens the
+//!   master-password flow, and on desktop the seam is inactive (this module behaves
+//!   byte-identically). Cloud-sync reference lists stay host-scoped: app-level
+//!   entries like this one are filtered out of them.
 //! - **Store slotability**: everything sits behind the [`SecretStore`] trait so a
 //!   future keyring backend (OS credential manager) or a memory-only store can be
 //!   swapped in without touching callers. [`MemoryStore`] is the mock for tests;

@@ -14,7 +14,9 @@ pub mod diagnostics;
 pub mod event;
 /// Platform-neutral secret storage (#96 phase 2): a `SecretStore` trait, a volatile
 /// in-memory backend for tests/desktop fallback, and an Android Keystore adapter
-/// behind `cfg(target_os = "android")`. No production code path uses it yet.
+/// behind `cfg(target_os = "android")`. Production consumer (issue #172): the
+/// device vault layer below wires it in as an ADDITIONAL OS-backed protection;
+/// physical-device runtime proof is pending (#96 phase 4).
 pub mod secrets;
 pub mod ssh;
 pub mod sync;
@@ -27,3 +29,8 @@ pub mod update;
 /// preview-before-overwrite, per-session sync key. Built on the `sync` engine.
 pub mod user_sync;
 pub mod utils;
+/// OS-backed device protection layer over the password vault (issue #172):
+/// composes `secrets` (Android Keystore on device) to wrap the vault's derived
+/// master-key material. FileVault stays source of truth and recovery path;
+/// desktop seam inactive — FileVault behaviour byte-identical there.
+pub mod vault_device;
