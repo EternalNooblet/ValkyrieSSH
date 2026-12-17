@@ -278,7 +278,11 @@ jobs:
           fi
           echo "release cert SHA-256: $DIGEST"
           if [ -n "$EXPECTED_SHA256" ]; then
-            if [ "$DIGEST" != "$EXPECTED_SHA256" ]; then
+            # Compare normalized (no colons, lowercase) so the stored variable may
+            # come from keytool ("D9:78:...") or apksigner in any casing.
+            NORM_GOT=$(echo "$DIGEST" | tr -d ':' | tr 'A-F' 'a-f')
+            NORM_WANT=$(echo "$EXPECTED_SHA256" | tr -d ':' | tr 'A-F' 'a-f')
+            if [ "$NORM_GOT" != "$NORM_WANT" ]; then
               echo "FINGERPRINT MISMATCH — expected $EXPECTED_SHA256, got $DIGEST"
               exit 1
             fi
