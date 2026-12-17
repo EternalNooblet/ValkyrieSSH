@@ -34,9 +34,10 @@ pub(crate) fn path() -> Option<PathBuf> {
     home().map(|home| home.join(".ssh").join("known_hosts"))
 }
 
-// `USERPROFILE` first on Windows (via `dirs`), as russh-keys resolves its own
-// file. On mobile the injected override wins: Android ships no HOME environment,
-// and without a home every check refuses -- "no home directory found".
+// `dirs` reads the shell's profile folder on Windows -- normally the same path
+// `%USERPROFILE%` names, where russh-keys pinned its own file. On mobile the
+// injected override wins: Android ships no HOME environment, and without a home
+// every check refuses -- "no home directory found".
 fn home() -> Option<PathBuf> {
     crate::utils::platform::home_dir()
 }
@@ -591,7 +592,11 @@ mod tests {
     #[test]
     fn the_legacy_file_is_still_read() {
         let home = tempfile::tempdir().unwrap();
-        std::env::set_var("USERPROFILE", home.path());
+        // dirs 5 asks the shell for FOLDERID_Profile and never reads USERPROFILE,
+        // so steering home through the environment cannot work on a test runner.
+        // Use the injected-home seam every ~ path resolves through instead; no
+        // other core test sets it, so first-wins is deterministic here.
+        crate::utils::platform::set_home_override(home.path().to_path_buf());
         let key = ed25519();
         let legacy = legacy_path().expect("legacy path");
         assert_eq!(legacy, home.path().join("ssh").join("known_hosts"));
