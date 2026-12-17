@@ -137,6 +137,47 @@ textarea {
   }
 }
 
+/* Short-window sidebar support. The sidebar stacks three zones: header, the five
+   entry rows + sessions list, and the four-button footer. Sidebar.svelte pins the
+   header/footer and lets the nav scroll; these breakpoints compact the chrome
+   first and, once the height cannot hold the entries plus a usable sessions pane,
+   fold the sessions list into the nav's single scroll area. The top section and
+   the footer therefore never overlap or spill under each other at any height. */
+@media (max-height: 560px) {
+  .app-sidebar .sidebar-header {
+    padding-top: 0.5rem;
+    padding-bottom: 0.5rem;
+  }
+  .app-sidebar .sidebar-nav {
+    padding-top: 0.25rem;
+    padding-bottom: 0.25rem;
+  }
+  .app-sidebar .sidebar-entries button {
+    padding-top: 0.375rem;
+    padding-bottom: 0.375rem;
+  }
+  .app-sidebar .sidebar-footer {
+    padding-top: 0.5rem;
+    padding-bottom: 0.5rem;
+  }
+}
+
+/* The collapsed rail stacks the four footer buttons vertically, so it runs out
+   of height earlier than the expanded sidebar; switch it to the single nav
+   scroll at a taller breakpoint. */
+@media (max-height: 460px) {
+  .app-sidebar.is-collapsed .sidebar-sessions {
+    flex: none;
+    overflow: visible;
+  }
+}
+@media (max-height: 400px) {
+  .app-sidebar:not(.is-collapsed) .sidebar-sessions {
+    flex: none;
+    overflow: visible;
+  }
+}
+
 /* Scale rem-based chrome slightly once the window is genuinely small, so dense
    toolbars and modals keep fitting at phone widths and below the 240px mark. */
 @media (max-width: 480px) {
