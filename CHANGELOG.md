@@ -11,6 +11,15 @@ Versions follow [Semantic Versioning](https://semver.org/).
 
 ---
 
+## 2.7.4 (2026-12-17)
+
+### Fixed
+- **Android vault available (#43f5ae1):** the encrypted credential vault resolves its config directory through the Tauri path API on mobile, so creating/unlocking a vault no longer fails with "cannot determine the config directory".
+- **Android ~/.ssh resolution (#89fea6d):** all home-relative paths (known_hosts, ssh_config includes, identity files, generated keys, session defaults) resolve via an injected home-directory override; adding a host no longer aborts with "~/.ssh/known_hosts is unreadable (no home directory found)". Desktop behaviour unchanged.
+- **Android portrait UI (7084b0d):** bigger sidebar collapse toggle below the camera dot, stacked right-click host picker, and settings auto-collapses the left bar on narrow screens.
+
+---
+
 ## 2.7.3 (2026-12-17)
 
 ### Added
