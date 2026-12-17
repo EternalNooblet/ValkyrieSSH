@@ -127,7 +127,10 @@ fn enqueue_transfer(
     // progress events and the final `SftpOpDone` resolve through this mapping.
     let transfer_id = state.next_transfer(session_id);
     let item_id = {
-        let mut queue = state.queue.lock().expect("queue lock poisoned");
+        let mut queue = state
+            .queue
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner());
         let item_id = queue.enqueue(session_id, label, direction, source, target);
         // Register the transfer mapping before releasing the queue lock. This prevents
         // another concurrent enqueue from activating an item before it can be routed.
@@ -137,7 +140,10 @@ fn enqueue_transfer(
     // Only the caller that successfully activates an item dispatches it, and it uses
     // the transfer id belonging to that exact queue item (not necessarily this request).
     let active = {
-        let mut queue = state.queue.lock().expect("queue lock poisoned");
+        let mut queue = state
+            .queue
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner());
         queue.activate_next(session_id)
     };
     if let Some(active_id) = active {
@@ -248,7 +254,10 @@ pub fn sftp_queue_retry(state: State<'_, GuiState>, id: u64) -> Result<(), Comma
         .find(|i| i.id == id);
     if let Some(item) = item {
         let active = {
-            let mut queue = state.queue.lock().expect("queue lock poisoned");
+            let mut queue = state
+                .queue
+                .lock()
+                .unwrap_or_else(|poisoned| poisoned.into_inner());
             queue.activate_next(item.session_id)
         };
         if let Some(active_id) = active {

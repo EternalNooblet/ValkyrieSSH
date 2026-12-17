@@ -43,7 +43,9 @@ pub async fn vault_unlock(
 ) -> Result<VaultStatus, String> {
     let vault = state.vault_handle();
     let outcome = tauri::async_runtime::spawn_blocking(move || {
-        let mut slot = vault.lock().expect("vault lock poisoned");
+        let mut slot = vault
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner());
         match slot.as_mut() {
             Some(vault) => vault.unlock(&master).map_err(|e| e.to_string()),
             None => Err("Vault unavailable: cannot determine the config directory".to_string()),
@@ -71,7 +73,9 @@ pub async fn vault_create(
     }
     let vault = state.vault_handle();
     let outcome = tauri::async_runtime::spawn_blocking(move || {
-        let mut slot = vault.lock().expect("vault lock poisoned");
+        let mut slot = vault
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner());
         match slot.as_mut() {
             Some(vault) => vault.initialize(&master).map_err(|e| e.to_string()),
             None => Err("Vault unavailable: cannot determine the config directory".to_string()),
