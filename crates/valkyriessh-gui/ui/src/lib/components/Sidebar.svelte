@@ -70,7 +70,7 @@
   class="col-start-1 row-start-1 flex h-full flex-col overflow-hidden border-r border-default bg-surface pt-[var(--titlebar-h)]"
 >
   <header
-    class="flex items-center gap-2.5 px-3 py-4 {$sidebarCollapsed ? 'justify-center' : ''}"
+    class="flex items-center gap-2.5 px-3 py-4 max-sm:pt-10 {$sidebarCollapsed ? 'justify-center' : ''}"
   >
     {#if !$sidebarCollapsed}
       <Logo size={28} />
@@ -78,6 +78,7 @@
     {/if}
     <Button
       variant="icon"
+      class="max-sm:h-12 max-sm:w-12"
       title={tr($sidebarCollapsed ? 'sidebar.expand' : 'sidebar.collapse')}
       onclick={() => sidebarCollapsed.toggle()}
     >

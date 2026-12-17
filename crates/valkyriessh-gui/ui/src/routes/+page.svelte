@@ -8,6 +8,8 @@
   import { hosts } from '#lib/stores/hosts';
   import { lastError } from '#lib/stores/notifications';
   import { activeEntity } from '#lib/stores/activeEntity';
+  import { isAndroid } from '#lib/platform';
+  import { sidebarCollapsed } from '#lib/stores/ui';
   import { sessions } from '#lib/stores/sessions';
   import { spawnSession } from '#lib/stores/navigation';
   import {
@@ -51,6 +53,12 @@
       $activeEntity.kind === 'assistant' ||
       $activeEntity.kind === 'settings'
   );
+
+  // Android phones render the sidebar full-width in portrait: opening settings from it
+  // would cover the screen, so collapse the bar automatically (desktop untouched).
+  $effect(() => {
+    if ($activeEntity.kind === 'settings' && isAndroid) sidebarCollapsed.set(true);
+  });
 
   const layoutMode = $derived($workspaceLayout.mode);
   const inSplit = $derived(terminalWorkspaceActive && layoutMode !== 'single');

@@ -11,9 +11,11 @@
     disabled = false,
     title,
     onclick,
+    class: className = '',
     children
   }: {
     variant?: Variant;
+    class?: string;
     type?: 'button' | 'submit';
     disabled?: boolean;
     title?: string;
@@ -34,6 +36,6 @@
   };
 </script>
 
-<button {type} {title} {disabled} {onclick} aria-label={title} class="{base} {variants[variant]}">
+<button {type} {title} {disabled} {onclick} aria-label={title} class="{base} {variants[variant]} {className}">
   {@render children()}
 </button>

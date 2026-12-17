@@ -442,6 +442,12 @@ async function saveGeneral() {
     menu: 'Opens a menu: Copy, Paste, Copy all, Select all.',
     off: 'Right-click does nothing in the terminal.'
   };
+  // Two rows on narrow screens: the paste pair first, Menu/Nothing below it.
+  const RIGHT_CLICK_GROUPS: RightClick[][] = [
+    ['paste', 'copyOrPaste'],
+    ['menu', 'off']
+  ];
+
   const copyKeys = isMac ? 'Cmd+C, Ctrl+Insert' : 'Ctrl+Shift+C, Ctrl+Insert';
   const pasteKeys = isMac ? 'Cmd+V, Shift+Insert' : 'Ctrl+Shift+V, Shift+Insert';
 
@@ -634,16 +640,20 @@ async function saveGeneral() {
             <p class="text-sm">Right-click</p>
             <p class="text-xs text-muted">{RIGHT_CLICK_HINTS[$clipboardPrefs.rightClick]}</p>
           </div>
-          <div class="inline-flex w-fit flex-nowrap items-center gap-1 rounded-xl bg-surface-inset p-1">
-            {#each Object.keys(RIGHT_CLICK_LABELS) as RightClick[] as option (option)}
-              <button
-                type="button"
-                class="{seg} whitespace-nowrap {segState($clipboardPrefs.rightClick === option)}"
-                aria-pressed={$clipboardPrefs.rightClick === option}
-                onclick={() => clipboardPrefs.update({ rightClick: option })}
-              >
-                {RIGHT_CLICK_LABELS[option]}
-              </button>
+          <div class="flex w-full flex-col gap-1 rounded-xl bg-surface-inset p-1 sm:w-fit">
+            {#each RIGHT_CLICK_GROUPS as group}
+              <div class="flex flex-wrap items-center gap-1">
+                {#each group as option (option)}
+                  <button
+                    type="button"
+                    class="{seg} whitespace-nowrap {segState($clipboardPrefs.rightClick === option)}"
+                    aria-pressed={$clipboardPrefs.rightClick === option}
+                    onclick={() => clipboardPrefs.update({ rightClick: option })}
+                  >
+                    {RIGHT_CLICK_LABELS[option]}
+                  </button>
+                {/each}
+              </div>
             {/each}
           </div>
         </div>
