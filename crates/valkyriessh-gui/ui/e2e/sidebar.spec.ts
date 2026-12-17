@@ -86,3 +86,52 @@ test('sidebar entries and footer stay reachable in a short window', async ({ pag
   await expectReachable(entries);
   await expectReachable(footer);
 });
+
+// Height compaction may shrink the sidebar icon controls, but it must never grow
+// them back when the window gets shorter (the collapsed rail's horizontal padding
+// used to change at a height breakpoint and popped the icons larger again).
+test('sidebar icon controls only shrink as the window gets shorter', async ({ page }) => {
+  await page.setViewportSize({ width: 1200, height: 720 });
+  await page.goto('/');
+
+  const controls = page.locator('.app-sidebar button');
+
+  const measure = () =>
+    controls.evaluateAll((buttons) =>
+      buttons.map((button) => {
+        const box = button.getBoundingClientRect();
+        const glyph = button.querySelector('svg')?.getBoundingClientRect();
+        return {
+          width: box.width,
+          height: box.height,
+          iconWidth: glyph?.width ?? 0,
+          iconHeight: glyph?.height ?? 0
+        };
+      })
+    );
+
+  const expectMonotonic = async () => {
+    // Let the sidebar's grid-width transition settle before sampling.
+    await page.waitForTimeout(250);
+    let prev = await measure();
+    for (const height of [560, 460, 360]) {
+      await page.setViewportSize({ width: 1200, height });
+      await page.waitForTimeout(100);
+      const next = await measure();
+      expect(next.length).toBe(prev.length);
+      for (let i = 0; i < next.length; i++) {
+        expect(next[i].width).toBeLessThanOrEqual(prev[i].width + 0.5);
+        expect(next[i].height).toBeLessThanOrEqual(prev[i].height + 0.5);
+        expect(next[i].iconWidth).toBeLessThanOrEqual(prev[i].iconWidth + 0.5);
+        expect(next[i].iconHeight).toBeLessThanOrEqual(prev[i].iconHeight + 0.5);
+      }
+      prev = next;
+    }
+    await page.setViewportSize({ width: 1200, height: 720 });
+    await page.waitForTimeout(100);
+  };
+
+  await expectMonotonic();
+  await page.getByRole('button', { name: 'Collapse sidebar' }).click();
+  await expectMonotonic();
+});

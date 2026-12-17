@@ -137,6 +137,24 @@ textarea {
   }
 }
 
+/* Collapsed rail geometry, independent of window height. The rail is narrow (3.5rem,
+   or 5rem on macOS), so its header/nav use a tighter horizontal inset and the footer
+   buttons sit flush; the 18px entry icons must fit at every height. Keeping this out
+   of the height breakpoints stops the collapsed controls from growing back when the
+   short-window rules kick in. */
+.app-sidebar.is-collapsed .sidebar-header {
+  padding-left: 0.5rem;
+  padding-right: 0.5rem;
+}
+.app-sidebar.is-collapsed .sidebar-nav {
+  padding-left: 0.25rem;
+  padding-right: 0.25rem;
+}
+.app-sidebar.is-collapsed .sidebar-footer {
+  padding-left: 0;
+  padding-right: 0;
+}
+
 /* Short-window sidebar support. The sidebar stacks three zones: header, the five
    entry rows + sessions list, and the four-button footer. Sidebar.svelte pins the
    header/footer and lets the nav scroll; these breakpoints compact the chrome
@@ -199,8 +217,6 @@ textarea {
   .app-sidebar.is-collapsed .sidebar-nav {
     flex: none;
     overflow: visible;
-    padding-left: 0.25rem;
-    padding-right: 0.25rem;
   }
   .app-sidebar.is-collapsed .sidebar-sessions {
     flex: none;
@@ -208,8 +224,6 @@ textarea {
   }
   .app-sidebar.is-collapsed .sidebar-footer {
     margin-top: auto;
-    padding-left: 0;
-    padding-right: 0;
   }
 }
 @media (max-height: 400px) {
