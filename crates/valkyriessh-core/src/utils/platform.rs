@@ -1,4 +1,5 @@
 use std::path::{Path, PathBuf};
+use std::sync::OnceLock;
 use std::time::{Duration, SystemTime};
 
 /// Rolling log files older than this many days are pruned at startup.
@@ -25,6 +26,16 @@ pub fn ssh_config_path() -> Option<PathBuf> {
     dirs::home_dir().map(|h| h.join(".ssh").join("config"))
 }
 
+/// Process-wide config-directory override, set exactly once at startup on mobile.
+static CONFIG_DIR_OVERRIDE: OnceLock<PathBuf> = OnceLock::new();
+
+/// Inject the app's config directory (mobile shells only -- Tauri's path API is the
+/// source of truth there). First-wins; later calls are ignored so a stray re-init
+/// cannot relocate an already-open vault.
+pub fn set_config_dir_override(dir: PathBuf) {
+    let _ = CONFIG_DIR_OVERRIDE.set(dir);
+}
+
 /// Returns the application config directory.
 ///
 /// - Linux:   `~/.config/valkyriessh/`
@@ -35,6 +46,14 @@ pub fn ssh_config_path() -> Option<PathBuf> {
 /// to the executable, that directory is returned instead and the legacy
 /// migration is skipped — all settings/state live beside the binary.
 pub fn app_config_dir() -> Option<PathBuf> {
+    // Mobile override: Android ships no XDG/HOME environment, so `dirs::config_dir()`
+    // is None and every persistence path collapses to "cannot determine" (vault.bin never
+    // lands on the phone -- #149's vault surfaces as "Vault unavailable"). The GUI layer
+    // injects Tauri's app-private dir once at startup via `set_config_dir_override`;
+    // desktop never sets it and resolution below stays unchanged.
+    if let Some(dir) = CONFIG_DIR_OVERRIDE.get() {
+        return Some(dir.clone());
+    }
     if let Some(portable) = executable_dir().and_then(|d| portable_data_dir(&d)) {
         return Some(portable);
     }

@@ -456,6 +456,20 @@ pub fn run() {
         .setup(move |app| {
             builder.mount_events(app);
 
+            // Android has no XDG/HOME environment: `dirs::config_dir()` returns None and
+            // every core persistence path collapses -- the vault surfaces "Vault unavailable:
+            // cannot determine the config directory" (#149 on a phone). Point the resolver at
+            // Tauri's app-private files dir once, before GuiState or any config load runs.
+            #[cfg(target_os = "android")]
+            {
+                match app.path().app_config_dir() {
+                    Ok(dir) => valkyriessh_core::utils::platform::set_config_dir_override(dir),
+                    Err(err) => eprintln!(
+                        "ValkyrieSSH: Android config directory unavailable ({err}) -- persistence disabled this session"
+                    ),
+                }
+            }
+
             let reveal = app.handle().clone();
             tauri::async_runtime::spawn(async move {
                 tokio::time::sleep(REVEAL_FALLBACK).await;
