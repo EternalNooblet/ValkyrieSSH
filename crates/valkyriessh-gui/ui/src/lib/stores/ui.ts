@@ -1,4 +1,4 @@
-import { get, writable } from 'svelte/store';
+import { derived, get, writable } from 'svelte/store';
 import { dialogs } from './dialogs';
 import { palette } from './palette';
 import { isMac } from '#lib/platform';
@@ -78,6 +78,59 @@ function createSidebarCollapsed() {
 }
 
 export const sidebarCollapsed = createSidebarCollapsed();
+
+/** Tailwind's `md` breakpoint (#167): viewports narrower than 768px are phone-class
+ *  and get the compact shell. Tracked live so rotating a tablet or resizing a window
+ *  re-flows without a reload. */
+const NARROW_QUERY = '(max-width: 767px)';
+
+function initialNarrow(): boolean {
+  try {
+    return typeof window !== 'undefined' && typeof window.matchMedia === 'function'
+      ? window.matchMedia(NARROW_QUERY).matches
+      : false;
+  } catch {
+    return false; // no matchMedia (tests, hardened webview): desktop-shaped default.
+  }
+}
+
+/** True while the viewport is phone-class (< md). */
+export const narrowViewport = writable<boolean>(initialNarrow());
+if (typeof window !== 'undefined' && typeof window.matchMedia === 'function') {
+  try {
+    const mql = window.matchMedia(NARROW_QUERY);
+    mql.addEventListener?.('change', (e) => narrowViewport.set(e.matches));
+  } catch {
+    // Old webviews without addEventListener: the boot-time value stands.
+  }
+}
+
+/** Whether the user has explicitly chosen a sidebar width — a persisted explicit
+ *  choice wins over the phone auto-collapse (#167). The mirror key only exists once
+ *  a deliberate toggle has been made, so its presence is exactly that signal. */
+function hasExplicitPref(): boolean {
+  try {
+    return localStorage.getItem(LOCAL_KEY) !== null;
+  } catch {
+    return false;
+  }
+}
+
+/** The width the shell actually paints: collapsed by default on phone viewports
+ *  (a fresh Android install opens usable without manual collapsing), expanded on
+ *  desktop, and overridden by an explicit user choice at any width. Desktop is
+ *  untouched: `narrow` is false there, so this equals the persisted store value. */
+export const sidebarEffectiveCollapsed = derived(
+  [sidebarCollapsed, narrowViewport],
+  ([collapsed, narrow]) => (narrow && !hasExplicitPref() ? true : collapsed)
+);
+
+/** The one toggle path for chrome that shows the effective width: flips it and
+ *  records the result as an explicit user choice (persisted), so the phone
+ *  auto-collapse never fights a deliberate expand/collapse. */
+export function toggleSidebar(): void {
+  sidebarCollapsed.set(!get(sidebarEffectiveCollapsed));
+}
 
 /** The manual sidebar-collapse chord (tech-gui.md §2): ⌘B / Ctrl+B. Auto-repeat is
  *  ignored so a held chord is a single toggle (not an oscillation + write storm),

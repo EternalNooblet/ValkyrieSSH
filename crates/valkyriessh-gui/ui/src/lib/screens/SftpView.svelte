@@ -31,6 +31,7 @@
   import { lastError } from '#lib/stores/notifications';
   import { maskText } from '#lib/stores/streamer';
   import { dropPoint, isMac, isWindows } from '#lib/platform';
+  import { narrowViewport } from '#lib/stores/ui';
   import {
     sftpOpen,
     sftpList,
@@ -104,6 +105,8 @@
   let editorOpen = $state(false);
   let syncOpen = $state(false);
   let split = $state(100); // Browser starts full width
+  // issue 167 phone-first: below md one browser shows at a time; this picks which.
+  let mobilePane = $state<'local' | 'remote'>('local');
   let draggingSplit = $state(false);
   type RightPaneMode = 'preview' | 'editor';
   let rightPaneMode = $state<RightPaneMode>('preview');
@@ -1112,13 +1115,21 @@ async function uploadExternalEdit(): Promise<void> {
   const toolBtn =
     'inline-flex items-center gap-1 rounded-full border border-default px-2 py-1 text-xs ' +
     'font-medium text-muted transition hover:border-strong hover:bg-accent hover:text-accent-fg ' +
+    'max-md:min-h-11 max-md:px-3 ' +
     'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus ' +
     'disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-transparent ' +
     'disabled:hover:text-muted disabled:hover:border-default';
   const driveSelect =
     'rounded-full border border-default bg-surface py-1 pl-2.5 text-xs font-medium text-muted ' +
+    'max-md:min-h-11 ' +
     'transition hover:border-strong hover:text-fg ' +
     'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus';
+  // issue 167 phone pane switch: segmented Local/Remote tabs at the 44px touch floor.
+  const segTab =
+    'flex min-h-11 min-w-0 flex-1 items-center justify-center rounded-lg border px-2 text-sm font-medium transition ' +
+    'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus';
+  const segOn = 'border-accent bg-accent text-accent-fg';
+  const segOff = 'border-default text-muted hover:bg-surface-inset hover:text-fg';
   const field =
     'w-full rounded-lg bg-surface-inset px-3 py-2 text-sm text-fg outline-none ' +
     'focus-visible:ring-2 focus-visible:ring-focus placeholder:text-faint';
@@ -1166,6 +1177,134 @@ async function uploadExternalEdit(): Promise<void> {
   {:else}
   <!-- Complete SFTP workspace -->
   <div class="flex min-h-0 flex-1 flex-col">
+    {#if $narrowViewport}
+      <!-- Phone-first (issue 167): one browser at a time, switched by these segmented
+           tabs. At md+ the dual-pane grid renders instead and this is gone. -->
+      <div
+        role="tablist"
+        aria-label="File browser side"
+        class="flex shrink-0 gap-1 border-b border-default p-2"
+      >
+        <button
+          type="button"
+          role="tab"
+          aria-selected={mobilePane === 'local'}
+          class="{segTab} {mobilePane === 'local' ? segOn : segOff}"
+          onclick={() => (mobilePane = 'local')}
+        >
+          <span class="truncate">Local</span>
+        </button>
+        <button
+          type="button"
+          role="tab"
+          aria-selected={mobilePane === 'remote'}
+          class="{segTab} {mobilePane === 'remote' ? segOn : segOff}"
+          onclick={() => (mobilePane = 'remote')}
+        >
+          <span class="truncate">{session.hostName}</span>
+        </button>
+      </div>
+    {/if}
+    {#snippet localOverflow()}
+      <!-- issue 167: secondary local actions for the phone ⋯ menu — plain copies of the
+           buttons whose inline counterparts hide below md in the toolbar. -->
+      <button
+        type="button"
+        class={toolBtn}
+        title="Compare local & remote directories and preview one-way sync"
+        disabled={!view.local.path || !view.remote.path}
+        onclick={() => (syncOpen = true)}
+      >
+        Sync
+      </button>
+      {#if roots.length > 1}
+        <Select
+          bind:value={selectedDrive}
+          class={driveSelect}
+          aria-label="Local drive"
+          title="Switch drive"
+          onchange={(e) => switchDrive(e.currentTarget.value)}
+        >
+          {#if !drive}
+            <option value="" disabled>Drive</option>
+          {/if}
+
+          {#each roots as root (root)}
+            <option value={root}>{root.replace(/[\\/]$/, '')}</option>
+          {/each}
+        </Select>
+      {/if}
+      <button
+        type="button"
+        class={toolBtn}
+        title="Edit selected file"
+        disabled={localMarked.length !== 1 || localMarked[0].isDir}
+        onclick={() => editEntry(localMarked[0], 'local')}
+      >
+        <Icon name="edit" size={13}/>
+        Edit
+      </button>
+      <button type="button" class={toolBtn} title="New folder" onclick={() => requestMkdir('local')}>
+        <Icon name="plus" size={13}/>
+        Folder
+      </button>
+      <button
+        type="button"
+        class={toolBtn}
+        title="Rename"
+        disabled={localMarked.length !== 1}
+        onclick={() => requestRename('local')}
+      >
+        <Icon name="edit" size={13}/>
+      </button>
+      <button
+        type="button"
+        class={toolBtn}
+        title="Delete"
+        disabled={localMarked.length === 0}
+        onclick={() => requestDelete('local')}
+      >
+        <Icon name="trash" size={13}/>
+      </button>
+    {/snippet}
+    {#snippet remoteOverflow()}
+      <!-- issue 167: secondary remote actions for the phone ⋯ menu. -->
+      <button
+        type="button"
+        class={toolBtn}
+        title="Edit selected file"
+        disabled={!singleRemoteMark || singleRemoteMark.isDir}
+        onclick={() => {
+          if (!singleRemoteMark || singleRemoteMark.isDir) return;
+          editEntry(singleRemoteMark, 'remote');
+        }}
+      >
+        <Icon name="edit" size={13}/>
+        Edit
+      </button>
+      <button type="button" class={toolBtn} title="New folder" onclick={() => openPrompt('mkdir')}>
+        <Icon name="plus" size={13}/>
+        Folder
+      </button>
+      <button
+        type="button"
+        class={toolBtn}
+        title="Rename"
+        disabled={!singleRemoteMark}
+        onclick={() => openPrompt('rename')}
+      >
+        <Icon name="edit" size={13}/>
+      </button>
+      <button
+        type="button"
+        class={toolBtn}
+        title="Delete"
+        disabled={remoteMarked.length === 0}
+        onclick={() => requestDelete('remote')}
+      >
+        <Icon name="trash" size={13}/>
+      </button>
+    {/snippet}
     <!-- Browser + shared Preview/Editor side pane -->
     <div
       class="flex min-h-0 flex-1 overflow-hidden"
@@ -1178,11 +1317,15 @@ async function uploadExternalEdit(): Promise<void> {
       <!-- Local + Remote browser -->
       <div
         class="grid min-h-0 divide-x divide-default"
-        style="width: {editorOpen ? `${split}%` : '100%'}; grid-template-columns: repeat(2, minmax(0, 1fr));"
+        style={$narrowViewport
+          ? `width: ${editorOpen ? `${split}%` : '100%'}; grid-template-columns: minmax(0, 1fr);`
+          : `width: ${editorOpen ? `${split}%` : '100%'}; grid-template-columns: repeat(2, minmax(0, 1fr));`}
       >
+        {#if !$narrowViewport || mobilePane === 'local'}
         <!-- Local -->
         <SftpPane
           title="Local"
+          overflow={localOverflow}
           side="local"
           pane={view.local}
           dropActive={drag?.target?.side === 'local'}
@@ -1193,6 +1336,7 @@ async function uploadExternalEdit(): Promise<void> {
           onDragStart={(entry, e) => startPress('local', entry, e)}
         >
           {#snippet toolbar()}
+            <span class="flex items-center gap-1 max-md:hidden">
             <button
               type="button"
               class={toolBtn}
@@ -1219,7 +1363,7 @@ async function uploadExternalEdit(): Promise<void> {
                 {/each}
               </Select>
             {/if}
-
+            </span>
             <button
               type="button"
               class={toolBtn}
@@ -1230,7 +1374,7 @@ async function uploadExternalEdit(): Promise<void> {
               <Icon name="upload" size={13}/>
               Upload
             </button>
-
+            <span class="flex items-center gap-1 max-md:hidden">
             <button
               type="button"
               class={toolBtn}
@@ -1271,7 +1415,7 @@ async function uploadExternalEdit(): Promise<void> {
             >
               <Icon name="trash" size={13}/>
             </button>
-
+            </span>
             <button
               type="button"
               class={toolBtn}
@@ -1285,10 +1429,13 @@ async function uploadExternalEdit(): Promise<void> {
             </button>
           {/snippet}
         </SftpPane>
+        {/if}
 
+        {#if !$narrowViewport || mobilePane === 'remote'}
         <!-- Remote -->
         <SftpPane
           title={session.hostName}
+          overflow={remoteOverflow}
           side="remote"
           pane={view.remote}
           dropActive={drag?.target?.side === 'remote' || osDrop != null}
@@ -1309,7 +1456,7 @@ async function uploadExternalEdit(): Promise<void> {
               <Icon name="download" size={13}/>
               Download
             </button>
-
+            <span class="flex items-center gap-1 max-md:hidden">
             <button
               type="button"
               class={toolBtn}
@@ -1353,7 +1500,7 @@ async function uploadExternalEdit(): Promise<void> {
             >
               <Icon name="trash" size={13}/>
             </button>
-
+            </span>
             <button
               type="button"
               class={toolBtn}
@@ -1364,6 +1511,7 @@ async function uploadExternalEdit(): Promise<void> {
             </button>
           {/snippet}
         </SftpPane>
+        {/if}
       </div>
 
       {#if editorOpen}

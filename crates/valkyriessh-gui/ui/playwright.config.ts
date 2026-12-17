@@ -4,6 +4,19 @@ import { defineConfig, devices } from '@playwright/test';
 // which matches how Tauri serves the bundle (tech-gui.md §6.4). Tauri APIs are absent
 // off-runtime, so flows exercise the localStorage-mirrored persistence; the single
 // bundle-level launch smoke (tauri-driver) is reserved for Stage 5.
+
+// #167 phone-first coverage: the supported phone widths in portrait CSS px. Each
+// runs only the mobile-layout spec (testMatch), which asserts no horizontal document
+// overflow and reachability of every screen at whatever viewport the project sets.
+const PHONE_VIEWPORTS = [
+  { name: 'mobile-320', width: 320, height: 640 },
+  // Issue #167 acceptance viewport: iPhone SE-class 375x667.
+  { name: 'mobile-375', width: 375, height: 667 },
+  { name: 'mobile-360', width: 360, height: 740 },
+  { name: 'mobile-390', width: 390, height: 844 },
+  { name: 'mobile-430', width: 430, height: 932 }
+] as const;
+
 export default defineConfig({
   testDir: './e2e',
   fullyParallel: true,
@@ -23,7 +36,18 @@ export default defineConfig({
         // environments ship anyway.
         launchOptions: { args: ['--disable-webgl'] }
       }
-    }
+    },
+    ...PHONE_VIEWPORTS.map((v) => ({
+      name: v.name,
+      testMatch: '**/mobile-layout.spec.ts',
+      use: {
+        ...devices['Desktop Chrome'],
+        viewport: { width: v.width, height: v.height },
+        hasTouch: true,
+        isMobile: true,
+        launchOptions: { args: ['--disable-webgl'] }
+      }
+    }))
   ],
   webServer: {
     command: 'npm run build && npm run preview -- --port 4173 --strictPort',

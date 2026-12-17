@@ -1,8 +1,9 @@
 <script lang="ts">
   // The three fixed regions (tech-gui.md §2): sidebar (left), content (one thing),
   // status bar (full-width bottom). Content is passed in; the chrome is fixed. The
-  // sidebar column width follows the collapse store; collapse is manual only — the
-  // header button or ⌘B/Ctrl+B, never navigation.
+  // sidebar column width follows the *effective* collapse (issue 167): manual on desktop,
+  // auto-collapsed to the icon rail on phone viewports unless the user explicitly
+  // chose otherwise — so a fresh Android install opens usable with no manual step.
   import type { Snippet } from 'svelte';
   import Sidebar from './Sidebar.svelte';
   import StatusBar from './StatusBar.svelte';
@@ -15,7 +16,13 @@
   import UpdateBanner from './UpdateBanner.svelte';
   import { support } from '#lib/stores/support';
   import { get } from 'svelte/store';
-  import { sidebarCollapsed, isCollapseChord, isCloseTabChord, isStreamerChord } from '#lib/stores/ui';
+  import {
+    sidebarEffectiveCollapsed,
+    toggleSidebar,
+    isCollapseChord,
+    isCloseTabChord,
+    isStreamerChord
+  } from '#lib/stores/ui';
   import { activeEntity } from '#lib/stores/activeEntity';
   import { palette } from '#lib/stores/palette';
   import { dialogs } from '#lib/stores/dialogs';
@@ -28,7 +35,7 @@
   function onKeydown(e: KeyboardEvent): void {
     if (isCollapseChord(e)) {
       e.preventDefault();
-      sidebarCollapsed.toggle();
+      toggleSidebar();
     } else if (isMac && isCloseTabChord(e)) {
       // As the tab's own close button; never the window, which has ⌘⇧W.
       e.preventDefault();
@@ -49,7 +56,7 @@
      status/nav bars via viewport-fit=cover) while pushing all chrome clear of them;
      env() insets are 0 on desktop, so Windows/macOS/Linux layouts are untouched. -->
 <div
-  class="relative grid h-screen grid-rows-[1fr_auto] overflow-hidden bg-bg text-fg transition-[grid-template-columns] duration-200 ease-out pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)] pl-[env(safe-area-inset-left)] pr-[env(safe-area-inset-right)] {$sidebarCollapsed
+  class="relative grid h-screen grid-rows-[1fr_auto] overflow-hidden bg-bg text-fg transition-[grid-template-columns] duration-200 ease-out pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)] pl-[env(safe-area-inset-left)] pr-[env(safe-area-inset-right)] {$sidebarEffectiveCollapsed
     ? 'grid-cols-[var(--rail-w)_1fr]'
     : 'grid-cols-[15rem_1fr]'}"
 >
