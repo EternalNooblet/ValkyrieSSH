@@ -92,10 +92,11 @@
     </Button>
   </header>
 
-  <!-- Entry points stay pinned; only the sessions list scrolls (tech-gui.md §2).
-       overflow-y-auto is the safety valve for heights too short to hold the entries
-       at all, so the nav scrolls instead of spilling under the footer. -->
-  <nav class="sidebar-nav flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain px-2 py-2">
+  <div class="sidebar-body flex min-h-0 flex-1 flex-col overflow-hidden overscroll-contain">
+    <!-- Entry points stay pinned; only the sessions list scrolls (tech-gui.md §2).
+         Below the short-height breakpoints in app.css the body becomes the single
+         scroll container (nav + footer), so every control stays reachable. -->
+    <nav class="sidebar-nav flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain px-2 py-2">
     <ul class="sidebar-entries shrink-0 space-y-1">
       {#each selectors as sel (sel.kind)}
         <li>
@@ -210,4 +211,5 @@
       <Icon name="settings" />
     </button>
   </footer>
+  </div>
 </aside>

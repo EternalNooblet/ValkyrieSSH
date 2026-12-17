@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test, type Locator } from '@playwright/test';
 
 // Collapse is manual and sticky across a reload (tech-gui.md §2, Stage 1.1). Off
 // Tauri the choice rides the localStorage mirror the ui store keeps, so a plain
@@ -34,36 +34,55 @@ test('the ⌘B / Ctrl+B chord toggles collapse', async ({ page }) => {
   await expect(page.getByRole('button', { name: 'Collapse sidebar' })).toBeVisible();
 });
 
-// Short windows: the five entry points (top) and four footer actions (bottom) are
-// separate flex zones. Header and footer stay pinned, the middle nav scrolls, so
-// the two sections must never draw over one another.
-test('sidebar entry points and footer stay separate in a short window', async ({ page }) => {
-  await page.setViewportSize({ width: 900, height: 320 });
+// Short windows: the top entries and the footer must never overlap, and every
+// button must stay reachable by scrolling the sidebar body when height is scarce.
+test('sidebar entries and footer stay reachable in a short window', async ({ page }) => {
+  await page.setViewportSize({ width: 900, height: 180 });
   await page.goto('/');
 
   const sidebar = page.locator('.app-sidebar');
-  const nav = sidebar.locator('nav');
+  const body = sidebar.locator('.sidebar-body');
+  const entries = sidebar.locator('.sidebar-entries');
   const footer = sidebar.locator('footer');
-  await expect(footer).toBeVisible();
 
-  const expectZoned = async () => {
-    const [navBox, footerBox, asideBox] = await Promise.all([
-      nav.boundingBox(),
-      footer.boundingBox(),
-      sidebar.boundingBox()
-    ]);
-    if (!navBox || !footerBox || !asideBox) throw new Error('sidebar zone is not rendered');
-    expect(navBox.y + navBox.height).toBeLessThanOrEqual(footerBox.y + 1);
-    expect(footerBox.y + footerBox.height).toBeLessThanOrEqual(asideBox.y + asideBox.height + 1);
+  const expectScrollMode = async () => {
+    await expect
+      .poll(() =>
+        body.evaluate((el) => {
+          return getComputedStyle(el).overflowY === 'auto' && el.scrollHeight > el.clientHeight;
+        })
+      )
+      .toBe(true);
   };
 
-  await expectZoned();
+  const expectNoOverlap = async () => {
+    const [entriesBox, footerBox] = await Promise.all([
+      entries.boundingBox(),
+      footer.boundingBox()
+    ]);
+    if (!entriesBox || !footerBox) throw new Error('sidebar section is not rendered');
+    expect(entriesBox.y + entriesBox.height).toBeLessThanOrEqual(footerBox.y + 1);
+  };
 
-  // All five entries stay reachable: the middle nav scrolls when height is scarce.
-  await nav.evaluate((el) => el.scrollTo(0, el.scrollHeight));
-  await expect(nav.getByRole('button', { name: 'Terminal' })).toBeInViewport();
+  const expectReachable = async (scope: Locator) => {
+    const buttons = scope.locator('button');
+    const count = await buttons.count();
+    expect(count).toBeGreaterThan(0);
+    for (let i = 0; i < count; i++) {
+      await buttons.nth(i).scrollIntoViewIfNeeded();
+      await expect(buttons.nth(i)).toBeInViewport();
+    }
+  };
 
-  // Collapsing stacks the footer vertically; the taller rail still must not collide.
+  await expectScrollMode();
+  await expectNoOverlap();
+  await expectReachable(entries);
+  await expectReachable(footer);
+
+  // Collapsing stacks the footer vertically and enters scroll mode sooner.
   await page.getByRole('button', { name: 'Collapse sidebar' }).click();
-  await expectZoned();
+  await expectScrollMode();
+  await expectNoOverlap();
+  await expectReachable(entries);
+  await expectReachable(footer);
 });
