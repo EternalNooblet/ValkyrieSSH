@@ -76,20 +76,28 @@ differs), but its published Android findings de-risk our spike directly:
   has no Linux-arm64 toolchain (aarch64 hosts build under QEMU, ~1 h clean) — our spike built natively
   on x86_64 with NDK r27, which is the fast path.
 
-**Effect on the gate:** A1 (Tauri 2 mobile) now has a shipped, on-device precedent with the same
-dependency stack; the remaining unknowns shrink to build ergonomics and our own UI port. The spike's
-keystore gate can be implemented as the Voltius pattern rather than invented.
+**Effect on the gate:** A1 (Tauri 2 mobile) is now proven to cross-compile and produce a signed
+arm64-v8a release APK in CI, and the phone-first UI adaptations are in the app. That is a build and
+packaging milestone, not proof of correct runtime behaviour on a physical phone. The remaining gates
+are app-shell JNI initialization, Keystore error propagation, physical-device validation and the
+end-to-end mobile UX. Voltius remains useful prior art for the Android Keystore/JNI pattern.
 
 ### 3.2 Phase-1 gate: Android cross-compile CI (shipped)
 
-Issue #96 is a **staged feasibility gate**; phase 1 shipped as `.github/workflows/android.yml`
+Issue #96 (now closed) was a **staged feasibility gate**; phase 1 shipped as `.github/workflows/android.yml`
 (job `android-cross-compile`, runs on every push/PR to main). The companion example
 `crates/valkyriessh-core/examples/mobile_spike.rs` was ported from the spike branch so the CI job
 compiles and links it too.
 
-**What the job proves (and only this):** `valkyriessh-core` — including russh+ring, rustls and
+**What the cross-compile job proves (and only this):** `valkyriessh-core` — including russh+ring, rustls and
 argon2 C parts — compiles **and links** for `aarch64-linux-android` (arm64-v8a) on a pinned NDK,
 with the spike example building against public API. It is a compile/link proof, not device proof.
+
+**Release APK pipeline:** a separate `android-apk` job runs only on trusted pushes (never on
+pull-request events), builds the arm64-v8a RELEASE APK, signs it with the repository's stable
+sideload key and attaches `Valkyriessh(<version>).apk` to tag-triggered GitHub Releases. This
+proves that CI can package and sign the app; it does not replace physical-device acceptance.
+Signing and backup procedures are documented in [android-signing.md](../android-signing.md).
 
 **Reproducible setup (exact steps, mirrored by the workflow):**
 
@@ -120,15 +128,12 @@ and `cargo check -p valkyriessh-core --example mobile_spike` passed on the host 
 | Phase | Scope | Status |
 |---|---|---|
 | 1 | Android cross-compile CI + reproducible setup | **shipped (this PR)** |
-| 2 | Secure keystore adapter (device keys in platform secure storage) | **interface + adapter shipped** — `secrets.rs` (`SecretStore` trait, in-memory fallback, cfg-gated Android Keystore backend via JNI to reference `mobile/android/keystore/KeystoreBridge.kt`); not wired into any production path yet; device proof still phase 4 |
+| 2 | Secure keystore adapter and device-bound vault layer | **core implementation shipped** — `SecretStore` plus `DeviceVaultLayer` compose an Android Keystore-backed device key as an additional wrap/unwrap layer over the password-based `FileVault`; host tests cover the core path. App-shell JNI initialization and production runtime injection have since landed in-repo (#181); device proof remains phase 4 (tracked in #182) |
 | 3 | JNI / runtime boundary design | open |
 | 4 | Physical-device proof (real Keystore key, on-device run) | open |
 | 5 | Scope decision (A1 vs A2, or park umbrella) | open |
 
-The spike's `session` mode uses a local identity file as a stand-in — no real Keystore key. Phase 2
-adds the adapter behind a platform-neutral interface but deliberately does not wire it into any code
-path (sync files are owned by an open PR), so that caveat stays until phases 3–4 land. Issue #96
-remains OPEN.
+The core `DeviceVaultLayer` is implemented, but this is not yet end-to-end Android Keystore proof. These in-repo requirements are now met: the CI build injects `nativeInit(context)` into the generated scaffold MainActivity at startup (#181), the Kotlin bridge preserves the permanent-invalidation exception type, and the production app-shell injects the layer into the vault path. Physical-device testing of enrollment, unlock, invalidation and recovery remains required (tracked in #182). Issue #96 and issue #172 are CLOSED; their device-proof remainders live in #182.
 
 ## 4. Security invariants (inherited from cloud-sync.md §2, non-negotiable)
 
@@ -146,20 +151,26 @@ remains OPEN.
 
 | Phase | Scope | Status |
 |---|---|---|
-| A — framework spike | Android-first PoC per §3; decision recorded here | open (tracked sub-issue) |
+| A — framework spike | Android-first Tauri build, signed APK pipeline and runtime feasibility | **partial** — cross-compile/APK packaging shipped; in-repo JNI wiring + Keystore invalidation propagation landed (#181); physical-device runtime proof remains open (#182) |
 | B — v0 host browser | phone lists synced hosts read-only, decrypt locally with sync passphrase | gated on A |
 | C — v1 connect | interactive sessions via core russh; keystore keys; orientation/keyboard UX | gated on A+B |
 | D — v2 convenience | background checks, reconnect, notifications | gated on C; explicitly speculative |
 
-## 6. Cloud-sync remainder (deferred follow-ups from cloud-sync.md §6)
+## 6. Cloud-sync status (updated 2026-12-18)
 
-Tracked as their own sub-issues so this umbrella can stop carrying them:
+The earlier deferred cloud-sync work is now delivered: WebDAV remote-manifest
+mirroring uses conditional writes and bounded re-merge (#102); vault-reference
+enumeration and selective categories are enforced across push, pull, preview and
+apply (#151); outgoing push preview is fingerprint-bound (#170); and encrypted
+restore history is available after successful pushes. See
+[cloud-sync.md](cloud-sync.md) for the current implementation.
 
-1. Remote-manifest fetch over WebDAV — previews currently merge against the
-   *local* staging manifest; a true remote preview needs the remote manifest read.
-2. Selective per-entry sync + a vault enumeration API (vault-refs ride on
-   `GuiState` lookup today).
-3. Opt-in background periodic sync.
+The remaining mobile-specific gap is durable Android background scheduling.
+The current periodic push is an in-process timer and can stop when Android
+backgrounds or kills the process. WorkManager integration, secure persistence
+of the session key (only with explicit opt-in), and physical-device validation
+remain open work: the assessment is recorded in [#169](https://github.com/mwbreur/ValkyrieSSH/issues/169)
+(closed) and device verification is tracked in [#182](https://github.com/mwbreur/ValkyrieSSH/issues/182).
 
 ## 7. Issue lifecycle
 

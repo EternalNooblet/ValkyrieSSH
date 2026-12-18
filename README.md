@@ -21,6 +21,8 @@
 **[SSH keys](#ssh-key-setup)** •
 **[Comparison](#comparison)** •
 **[TUI version](#the-tui-version)** •
+**[Documentation](docs/README.md)** •
+**[User wiki](docs/wiki/Home.md)** •
 **[Credits](#credits--upstream)**
 
 </div>
@@ -35,7 +37,7 @@ One command on macOS and Linux:
 curl -fsSL https://raw.githubusercontent.com/mwbreur/ValkyrieSSH/main/install.sh | sh
 ```
 
-The script detects your OS and architecture and installs the latest desktop build — into `/Applications` on macOS, your app menu on Linux. Want the terminal app instead, or both? `curl … | sh -s -- --tui` (or `--both`). Prefer clicking? Grab the file for your platform from [**Releases**](https://github.com/mwbreur/ValkyrieSSH/releases/latest).
+The script detects your OS and architecture and installs the latest desktop build — into `/Applications` on macOS, your app menu on Linux. Want the terminal app instead, or both? `curl … | sh -s -- --tui` (or `--both`). Prefer clicking? Grab the file for your platform from [**Releases**](https://github.com/mwbreur/ValkyrieSSH/releases/latest). Android users should see the [Android guide](docs/wiki/Android.md) before sideloading.
 
 **macOS signing note:** Current DMGs are ad-hoc signed and are not notarized with Apple. Gatekeeper may warn or block the first launch. Only proceed with the official release after verifying its published checksum; if macOS blocks it, use the system's **Open Anyway** flow under **System Settings → Privacy & Security**.
 
@@ -45,6 +47,7 @@ The script detects your OS and architecture and installs the latest desktop buil
 | macOS Intel | `ValkyrieSSH-x86_64-apple-darwin.dmg` |
 | Linux x86_64 | `ValkyrieSSH-x86_64.AppImage` / `.deb` / `.rpm` |
 | Windows x86_64 | `ValkyrieSSH-x86_64-setup.exe` |
+| Android arm64-v8a | `Valkyriessh(<version>).apk` (experimental sideload build) |
 
 No account, no login screen, no telemetry. The app opens with an empty dashboard and automatically reads your existing `~/.ssh/config` on macOS/Linux and `%USERPROFILE%\\.ssh\\config` on Windows — hosts behind a bastion (`ProxyJump`) and `LocalForward` / `DynamicForward` tunnels included.
 
@@ -57,7 +60,7 @@ No account, no login screen, no telemetry. The app opens with an empty dashboard
 ### Updating
 - **Desktop GUI:** Open **Settings → Check for updates** (or click the update banner when it appears) to download the latest installer directly from [Releases](https://github.com/mwbreur/ValkyrieSSH/releases/latest). On Windows, run the new `ValkyrieSSH-x86_64-setup.exe` over your existing install — your hosts, settings, thresholds, and saved tabs are preserved.
 - **macOS / Linux script:** Re-run `curl -fsSL https://raw.githubusercontent.com/mwbreur/ValkyrieSSH/main/install.sh | sh` (add `-s -- --tui` for TUI).
-- **Android:** every GitHub Release attaches a V2-signed `Valkyriessh(<version>).apk` — download it on the phone and sideload; updates install over the previous build because releases share one signing key.
+- **Android:** tag-triggered releases are configured to attach a V2-signed `Valkyriessh(<version>).apk` for arm64-v8a. This is experimental sideload distribution, not a Play Store release. Only releases that have actually completed publishing will have an APK attached; see the [Android guide](docs/wiki/Android.md).
 
 ---
 
@@ -108,7 +111,7 @@ Swaps every real IP on screen for a fake one. Record a demo or share your screen
 Both light and dark themes ship in the app (switch from the sidebar), along with built-in **English / Simplified Chinese (`zh-CN`)** language switching in Settings.
 
 ### Optional encrypted cloud config sync
-Disabled by default. Sync selected manually added host records (passwords excluded), UI/confirmation preferences, and vault reference names across machines using a **Local folder** or **WebDAV** backend (HTTPS required for remote endpoints). **Snippets, vault secrets, and master passwords are not synced.** Payloads are sealed client-side as opaque AES-256-GCM envelopes before leaving your machine. Choose which entry categories to sync in Settings; optional background sync only pushes selected entries, while pulls always remain preview-and-confirm. Actions are named by direction — **Save this device to cloud** uploads this machine, **Preview import from cloud** reviews what another device pushed before you apply it — and every operation shows busy/disabled feedback while it runs. The **Session sync key** must be the same phrase on every device: it seals the payloads client-side, is entered per call and never stored, and is independent of your vault master password.
+Disabled by default. Sync selected manually added host records (passwords excluded), UI/confirmation preferences, and vault reference names across machines using a **Local folder** or **WebDAV** backend (HTTPS required for remote endpoints). **Snippets, vault secrets, and master passwords are not synced.** Payloads are sealed client-side as opaque AES-256-GCM envelopes before leaving your machine. Choose which entry categories to sync in Settings; optional background sync only pushes selected entries, while pulls always remain preview-and-confirm. On Android, the periodic timer runs only while ValkyrieSSH remains active; Android may suspend or kill it in the background. Manual preview, push and apply remain available. Actions are named by direction — **Save this device to cloud** uploads this machine, **Preview import from cloud** reviews what another device pushed before you apply it — and every operation shows busy/disabled feedback while it runs. The **Session sync key** must be the same phrase on every device: it seals the payloads client-side, is entered per call and never stored, and is independent of your vault master password.
 
 The desktop app's Settings also exposes locally encrypted restore points created after successful pushes. Review a generation's contents before restoring; overwrites and removals require explicit confirmation.
 
@@ -124,8 +127,10 @@ The desktop GUI now works in much smaller windows — down to a 100×100 minimum
 ### Portable mode (USB installs)
 Drop an empty marker file — `VSK-PORTRABLE.txt` or `Portable.dat` — next to the executable and ValkyrieSSH runs portable: all settings and state (`config.toml`, `hosts.toml`, `snippets.toml`, `vault.bin` and the rolling log) are stored beside the binary instead of in the platform config directories, so a USB stick carries your whole setup. Without the marker, nothing changes — files stay where they always were.
 
-### Android app (demo builds)
-A Tauri scaffold builds ValkyrieSSH for Android, and CI ships a V2-signed **release APK** with every GitHub Release (`Valkyriessh(<version>).apk`) — sideload it over the previous build. The phone shell runs edge-to-edge with safe-area-aware chrome (system bars never cover top buttons), and dialogs, the host editor's port-forwarding rows and settings menus adapt to narrow screens. Cloud sync behaves as on desktop: same WebDAV endpoint (LAN, Tailscale or public) with the **same Session sync key** on every device.
+### Android app (experimental sideload build)
+The tag-driven Android workflow is configured to build an **arm64-v8a RELEASE APK** and attach the V2-signed `Valkyriessh(<version>).apk` to its matching GitHub Release. Download the APK from a successfully published release and sideload it; releases use the same signing key so updates can install over the previous build. This is an experimental sideload distribution, not a Play Store release. The phone shell runs edge-to-edge with safe-area-aware chrome, and the host editor, SFTP dialogs and settings adapt to narrow screens.
+
+**Current Android limits:** CI cross-compilation and APK packaging/signing are automated, but full physical-device acceptance is still outstanding ([mobile roadmap](design/mobile-companion.md), tracked in [#182](https://github.com/mwbreur/ValkyrieSSH/issues/182)). Manual cloud-sync preview, push and apply are available; periodic sync is only an in-process timer and may stop when Android backgrounds or kills the app (assessment in [#169](https://github.com/mwbreur/ValkyrieSSH/issues/169), closed; durable OS scheduling deferred pending device proof, [#182](https://github.com/mwbreur/ValkyrieSSH/issues/182)). The Android `DeviceVaultLayer` exists in the core, and the app-shell wiring has landed in-repo — startup JNI initialization and Keystore invalidation propagation (#181; issue [#172](https://github.com/mwbreur/ValkyrieSSH/issues/172) closed); physical-device proof remains outstanding (tracked in [#182](https://github.com/mwbreur/ValkyrieSSH/issues/182)). Do not treat the current Android vault as fully hardware-backed or biometric-protected; the password-based encrypted file vault remains the recovery/source-of-truth path.
 
 ---
 
