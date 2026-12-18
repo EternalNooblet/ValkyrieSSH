@@ -6,7 +6,7 @@
 
 ### Every server you manage, in one window. Dashboard, terminal, SFTP, snippets.
 
-> **About:** **ValkyrieSSH** is an actively maintained Rust + Tauri SSH client and server manager derived from [OmnySSH](https://github.com/timhartmann7/omnyssh) by Tim Hartmann (Apache-2.0), expanded with **split-pane terminal workspaces**, **reconnect + `tmux` reattachment**, **Docker/Podman & systemd/journal management**, **SFTP transfer queue & recursive hash-verified directory sync**, **live NVIDIA GPU/VRAM telemetry & historical metric charts/alerts**, **production host safeguards**, **explicit SSH host-key verification**, **an encrypted credential vault**, **optional end-to-end encrypted cloud config sync (Local / WebDAV)**, **local & dynamic (SOCKS5) port forwarding**, **multi-address failover**, **portable mode**, **i18n (EN / 中文)**, an **opt-in AI troubleshooting assistant with secret redaction**, **OSC 52 clipboard support**, and Windows polish.
+> **About:** **ValkyrieSSH** is an actively maintained Rust + Tauri SSH client and server manager derived from [OmnySSH](https://github.com/timhartmann7/omnyssh) by Tim Hartmann (Apache-2.0), expanded with **split-pane terminal workspaces**, **reconnect + `tmux` reattachment**, **Docker/Podman & systemd/journal management**, **SFTP transfer queue & recursive hash-verified directory sync**, **live NVIDIA GPU/VRAM telemetry & historical metric charts/alerts**, **production host safeguards**, **explicit SSH host-key verification**, **an encrypted credential vault**, **optional end-to-end encrypted cloud config sync (Local / WebDAV)**, **local & dynamic (SOCKS5) port forwarding**, **multi-address failover**, **portable mode**, **i18n (EN / 中文)**, an **opt-in AI troubleshooting assistant with secret redaction**, **OSC 52 clipboard support**, **small-window desktop layout**, and Windows polish.
 
 <img src="assets/valkyriessh-gui-preview.jpg" alt="ValkyrieSSH Desktop Dashboard" width="900">
 
@@ -117,6 +117,9 @@ Use **Test connection** on a host to run user-triggered DNS, TCP, SSH handshake,
 
 ### Small
 Around 130 MB of RAM with several sessions open, on a 20 MB download. Termius on the same machine, doing nothing, sat at 649 MB across nine processes. Full numbers in the [comparison](#comparison).
+
+### Small-window support
+The desktop GUI now works in much smaller windows — down to a 100×100 minimum (previously 880×560). Below the width/height breakpoints the chrome compacts, controls wrap or collapse to icons, dialogs fit and scroll internally, and the sidebar stays fully reachable. At normal desktop sizes nothing changes.
 
 ### Portable mode (USB installs)
 Drop an empty marker file — `VSK-PORTRABLE.txt` or `Portable.dat` — next to the executable and ValkyrieSSH runs portable: all settings and state (`config.toml`, `hosts.toml`, `snippets.toml`, `vault.bin` and the rolling log) are stored beside the binary instead of in the platform config directories, so a USB stick carries your whole setup. Without the marker, nothing changes — files stay where they always were.
