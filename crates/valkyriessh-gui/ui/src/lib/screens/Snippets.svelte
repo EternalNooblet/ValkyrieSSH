@@ -89,26 +89,34 @@
   }
 
   const search =
-    'w-full rounded-lg bg-surface-inset px-3 py-2 text-sm text-fg outline-none ' +
-    'focus-visible:ring-2 focus-visible:ring-focus placeholder:text-faint';
+    'w-full max-w-full rounded-lg bg-surface-inset px-3 py-2 text-sm text-fg outline-none ' +
+    'focus-visible:ring-2 focus-visible:ring-focus placeholder:text-faint max-sm:px-2 max-sm:py-1.5';
   const pill =
-    'inline-flex items-center gap-1.5 rounded-full border border-default px-2.5 py-1 text-xs ' +
+    'inline-flex max-w-full items-center gap-1.5 rounded-full border border-default px-2.5 py-1 text-xs ' +
     'font-medium text-muted transition hover:border-strong hover:bg-accent hover:text-accent-fg ' +
-    'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus';
+    'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus ' +
+    'max-sm:px-2 max-[480px]:px-1.5 max-[320px]:px-1 max-[320px]:py-0.5 max-[320px]:gap-1';
   const iconBtn =
     'grid h-8 w-8 place-items-center rounded-lg text-muted transition hover:bg-surface-inset ' +
-    'hover:text-fg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus';
+    'hover:text-fg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus ' +
+    'max-[480px]:h-7 max-[480px]:w-7 max-[320px]:h-6 max-[320px]:w-6';
 </script>
 
-<section class="flex h-full flex-col px-6 pb-6 pt-3">
-  <div class="mb-5 flex items-center gap-3">
-    <h1 class="text-lg font-semibold tracking-tight">Snippets</h1>
-    <div class="ml-auto w-full max-w-xs">
+<section class="flex h-full min-w-0 flex-col px-6 pb-6 pt-3 max-md:px-3 max-sm:px-2 max-[480px]:px-1 max-[320px]:px-0.5 max-sm:pb-4 max-sm:pt-2">
+  <div class="mb-5 flex min-w-0 flex-wrap items-center gap-3 max-sm:mb-3 max-sm:gap-2">
+    <h1 class="min-w-0 truncate text-lg font-semibold tracking-tight max-sm:text-base">Snippets</h1>
+    <div class="ml-auto w-full min-w-0 max-w-xs max-[480px]:ml-0 max-[480px]:max-w-none">
       <input bind:value={query} class={search} placeholder="Search snippets…" aria-label="Search snippets" />
     </div>
-    <button type="button" class={pill} onclick={() => (dialog = { kind: 'add' })}>
+    <button
+      type="button"
+      class={pill}
+      title="New snippet"
+      aria-label="New snippet"
+      onclick={() => (dialog = { kind: 'add' })}
+    >
       <Icon name="plus" size={13} />
-      New snippet
+      <span class="max-sm:sr-only">New snippet</span>
     </button>
   </div>
 
@@ -117,9 +125,9 @@
       {#if $snippets.length === 0}
         <p class="font-medium">No snippets yet</p>
         <p class="text-sm text-muted">Save a command to run it on your hosts in one click.</p>
-        <button type="button" class="{pill} mt-2" onclick={() => (dialog = { kind: 'add' })}>
+        <button type="button" class="{pill} mt-2" title="New snippet" aria-label="New snippet" onclick={() => (dialog = { kind: 'add' })}>
           <Icon name="plus" size={13} />
-          New snippet
+          <span class="max-sm:sr-only">New snippet</span>
         </button>
       {:else}
         <p class="text-sm text-muted">No snippets match “{query}”.</p>
@@ -131,8 +139,8 @@
     <ul class="min-h-0 flex-1 space-y-2 overflow-y-auto">
       {#each filtered as snippet, i (i)}
         <li>
-          <Surface class="flex items-center gap-4 p-4">
-            <div class="min-w-0 flex-1">
+          <Surface class="flex min-w-0 flex-wrap items-center gap-4 p-4 max-sm:gap-2 max-sm:p-3 max-[480px]:p-2">
+            <div class="min-w-0 flex-1 max-[480px]:basis-full">
               <div class="flex flex-wrap items-center gap-2">
                 <span class="truncate font-medium" title={snippet.name}>{snippet.name}</span>
                 <Chip>{snippet.scope === 'host' && snippet.host ? `host · ${snippet.host}` : 'global'}</Chip>
@@ -144,7 +152,7 @@
                 {snippet.command}
               </div>
             </div>
-            <div class="flex shrink-0 items-center gap-1.5">
+            <div class="flex max-w-full flex-wrap items-center gap-1.5 max-[480px]:w-full max-[480px]:justify-end max-[480px]:gap-1">
               <button
                 type="button"
                 class={pill}
@@ -153,7 +161,7 @@
                 onclick={() => (dialog = { kind: 'run', snippet })}
               >
                 <Icon name="play" size={12} />
-                Run
+                <span class="max-sm:sr-only">Run</span>
               </button>
               <button type="button" class={iconBtn} title="Edit {snippet.name}" aria-label="Edit {snippet.name}" onclick={() => (dialog = { kind: 'edit', snippet })}>
                 <Icon name="edit" size={15} />

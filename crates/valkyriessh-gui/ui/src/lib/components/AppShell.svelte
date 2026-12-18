@@ -56,7 +56,7 @@
      status/nav bars via viewport-fit=cover) while pushing all chrome clear of them;
      env() insets are 0 on desktop, so Windows/macOS/Linux layouts are untouched. -->
 <div
-  class="relative grid h-screen grid-rows-[1fr_auto] overflow-hidden bg-bg text-fg transition-[grid-template-columns] duration-200 ease-out pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)] pl-[env(safe-area-inset-left)] pr-[env(safe-area-inset-right)] {$sidebarEffectiveCollapsed
+  class="app-shell relative grid h-screen grid-rows-[1fr_auto] overflow-hidden bg-bg text-fg transition-[grid-template-columns] duration-200 ease-out pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)] pl-[env(safe-area-inset-left)] pr-[env(safe-area-inset-right)] {$sidebarEffectiveCollapsed
     ? 'grid-cols-[var(--rail-w)_1fr]'
     : 'grid-cols-[15rem_1fr]'}"
 >
@@ -64,7 +64,7 @@
        (--titlebar-h, app.css). Sits below the z-40/z-50 overlays so they stay usable. -->
   <div data-tauri-drag-region class="absolute inset-x-0 top-0 z-20 h-[var(--titlebar-h)]"></div>
   <Sidebar />
-  <main class="col-start-2 row-start-1 min-h-0 overflow-hidden">
+  <main class="col-start-2 row-start-1 min-h-0 min-w-0 overflow-hidden">
     {@render children()}
   </main>
   <StatusBar />

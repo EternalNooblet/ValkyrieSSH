@@ -64,18 +64,18 @@
 </script>
 
 <Modal label={`Connection check for ${hostName}`} {onClose}>
-  <div class="w-full max-w-xl space-y-4 px-5 py-4">
-    <div class="flex items-center justify-between gap-2 border-b border-default pb-3">
-      <div>
-        <h2 class="text-sm font-semibold text-fg">Connection check — {hostName}</h2>
-        <p class="text-xs text-muted">Walks the address, the server and the sign-in, step by step</p>
+  <div class="w-full min-w-0 max-w-xl space-y-4 px-5 py-4 max-sm:space-y-3 max-sm:px-2 max-sm:py-2 max-[320px]:px-1.5">
+    <div class="flex min-w-0 items-start justify-between gap-2 border-b border-default pb-3 max-sm:gap-1 max-sm:pb-2">
+      <div class="min-w-0 break-words">
+        <h2 class="break-words text-sm font-semibold text-fg">Connection check — {hostName}</h2>
+        <p class="break-words text-xs text-muted">Walks the address, the server and the sign-in, step by step</p>
       </div>
       <Button variant="icon" title="Close" onclick={onClose}>
         <Icon name="close" size={14} />
       </Button>
     </div>
 
-    <div class="flex flex-wrap items-center gap-2">
+    <div class="flex min-w-0 flex-wrap items-center gap-2 max-[480px]:gap-1">
       <Button variant="primary" disabled={running} onclick={() => void run()}>
         {running ? 'Checking…' : 'Test connection'}
       </Button>
@@ -113,24 +113,24 @@
         {#each report.stages as stage (stage.stage + (stage.address ?? ''))}
           {@const mark = markFor(stage.outcome)}
           <li class="rounded-lg bg-surface-inset px-3 py-2">
-            <div class="flex items-center gap-2 text-xs">
+            <div class="flex min-w-0 flex-wrap items-start gap-2 text-xs">
               <span class="w-4 shrink-0 text-center font-semibold {mark.tone}" aria-hidden="true">
                 {mark.glyph}
               </span>
-              <span class="min-w-0 flex-1 truncate font-medium text-fg">
+              <span class="min-w-0 flex-1 break-words font-medium text-fg">
                 {STAGE_LABELS[stage.stage] ?? stage.stage}
                 {#if stage.address !== null}
-                  <span class="font-mono text-faint"> · {stage.address}</span>
+                  <span class="break-all font-mono text-faint"> · {stage.address}</span>
                 {/if}
               </span>
               <span class="shrink-0 tabular-nums text-faint">{stage.elapsedMs} ms</span>
             </div>
             {#if stage.detail !== ''}
-              <p class="mt-1 break-words pl-6 text-xs text-muted">{stage.detail}</p>
+              <p class="mt-1 break-words pl-6 text-xs text-muted max-[480px]:pl-4 max-[320px]:pl-2">{stage.detail}</p>
             {/if}
             {#if !stage.outcome.ok && stage.outcome.skippedReason === null}
               <!-- Failure class + the backend's one-line hint, rendered as-is. -->
-              <div class="mt-1.5 space-y-1 pl-6">
+              <div class="mt-1.5 space-y-1 pl-6 max-[480px]:pl-4 max-[320px]:pl-2">
                 {#if stage.outcome.failureLabel !== null}
                   <span
                     class="inline-block rounded-full border border-status-crit/40 px-1.5 py-0.5 text-[10px] text-status-crit"
@@ -149,7 +149,7 @@
         {/each}
       </ul>
 
-      <div class="flex items-center justify-between gap-2 border-t border-default pt-2 text-[11px] text-faint">
+      <div class="flex min-w-0 flex-wrap items-center justify-between gap-2 border-t border-default pt-2 text-[11px] text-faint max-[480px]:gap-1">
         <span>Check took {report.durationMs} ms</span>
         {#if report.rttMs !== null}
           <span>Round trip ~{report.rttMs} ms</span>

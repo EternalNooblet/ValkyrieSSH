@@ -116,15 +116,16 @@
   // writes that file, so a rename there is not possible. Manual hosts rename in place.
   const nameImmutable = $derived(mode === 'edit' && imported);
 
-  const label = 'block space-y-1 text-xs font-medium text-muted';
-  const forwardGrid = 'grid grid-cols-2 sm:grid-cols-[8.5rem,1fr,4.5rem,1.75rem] items-center gap-2';
+  const label = 'block min-w-0 space-y-1 text-xs font-medium text-muted';
+  const forwardGrid =
+    'grid grid-cols-2 sm:grid-cols-[8.5rem,1fr,4.5rem,1.75rem] max-[480px]:grid-cols-1 items-center gap-2 max-[480px]:gap-1.5';
   const smallBtn =
-    'inline-flex items-center gap-1 rounded-full border border-default px-2 py-0.5 text-xs text-muted transition ' +
+    'inline-flex max-w-full items-center gap-1 rounded-full border border-default px-2 py-0.5 text-xs text-muted transition ' +
     'hover:border-strong hover:bg-accent hover:text-accent-fg ' +
-    'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus';
+    'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus max-[480px]:px-1.5 max-[320px]:px-1';
   const field =
-    'w-full rounded-lg bg-surface-inset px-3 py-2 text-sm text-fg outline-none ' +
-    'focus-visible:ring-2 focus-visible:ring-focus placeholder:text-faint';
+    'w-full min-w-0 max-w-full rounded-lg bg-surface-inset px-3 py-2 text-sm text-fg outline-none ' +
+    'focus-visible:ring-2 focus-visible:ring-focus placeholder:text-faint max-[480px]:px-2 max-[480px]:py-1.5 max-[320px]:px-1.5';
   const maskedField = 'cursor-default text-muted';
 </script>
 
@@ -136,11 +137,11 @@
     }}
     class="flex min-h-0 flex-col"
   >
-    <header class="border-b border-default px-5 py-3.5">
-      <h2 class="text-sm font-semibold">{mode === 'add' ? 'Add host' : 'Edit host'}</h2>
+    <header class="border-b border-default px-5 py-3.5 max-sm:px-2 max-sm:py-2">
+      <h2 class="break-words text-sm font-semibold">{mode === 'add' ? 'Add host' : 'Edit host'}</h2>
     </header>
 
-    <div class="min-h-0 flex-1 space-y-3.5 overflow-y-auto px-5 py-4">
+    <div class="min-h-0 min-w-0 flex-1 space-y-3.5 overflow-y-auto break-words px-5 py-4 max-sm:space-y-3 max-sm:px-2 max-sm:py-2 max-[320px]:px-1.5">
       {#if imported}
         <p class="rounded-lg bg-surface-inset px-3 py-2 text-xs text-muted">
           Imported from <span class="font-mono">~/.ssh/config</span>. Saving keeps your own copy in
@@ -164,8 +165,8 @@
         />
       </label>
 
-      <div class="flex items-end gap-2">
-        <label class="{label} min-w-0 flex-1">
+      <div class="flex min-w-0 flex-wrap items-end gap-2">
+        <label class="{label} min-w-0 flex-1 max-[480px]:basis-full">
           <span>Hostname / IP</span>
           <input
             bind:this={hostnameEl}
@@ -188,7 +189,7 @@
         {/if}
       </div>
 
-      <div class="grid grid-cols-[1fr,7rem] gap-3">
+      <div class="grid min-w-0 grid-cols-[1fr,7rem] gap-3 max-[480px]:grid-cols-1 max-[480px]:gap-2">
         <label class={label}>
           <span>User</span>
           <input bind:this={userEl} bind:value={fields.user} class={field} placeholder="root" />
@@ -263,7 +264,7 @@
         <textarea bind:value={fields.notes} rows="2" class="{field} resize-y" placeholder="Optional"></textarea>
       </label>
 
-      <div class="grid grid-cols-2 gap-3">
+      <div class="grid min-w-0 grid-cols-2 gap-3 max-[480px]:grid-cols-1 max-[480px]:gap-2">
         <label class={label}>
           <span>Monitoring</span>
           <Select bind:value={fields.monitoring} class={field}>
@@ -288,7 +289,7 @@
       {/if}
 
       <!-- Environment & safety policy (issue 16) -->
-      <div class="grid grid-cols-2 gap-3 border-t border-default pt-3.5">
+      <div class="grid min-w-0 grid-cols-2 gap-3 border-t border-default pt-3.5 max-[480px]:grid-cols-1 max-[480px]:gap-2">
         <label class={label}>
           <span>Environment</span>
           <Select bind:value={fields.environment} class={field}>
@@ -350,7 +351,7 @@
         Open terminals by running this command directly instead of a login shell, like <span class="font-mono">ssh host 'command'</span>.
       </p>
 
-      <div class="flex items-center justify-between gap-4 border-t border-default pt-3.5">
+      <div class="flex min-w-0 flex-wrap items-center justify-between gap-4 border-t border-default pt-3.5 max-[480px]:gap-2">
         <div class="min-w-0">
           <p class="text-sm text-fg">Forward SSH agent</p>
           <p class="text-xs text-faint">
@@ -382,7 +383,7 @@
         </button>
       </div>
 
-      <div class="flex items-center justify-between gap-4 border-t border-default pt-3.5">
+      <div class="flex min-w-0 flex-wrap items-center justify-between gap-4 border-t border-default pt-3.5 max-[480px]:gap-2">
         <div class="min-w-0">
           <p class="text-sm text-fg">Force TTY</p>
           <p class="text-xs text-faint">
@@ -410,9 +411,9 @@
       <!-- Port forwarding (`ssh -L`): each row listens on a local port and carries it to
            a host:port the server reaches. One tunnel per host carries every row. -->
       <div class="space-y-2 border-t border-default pt-3.5">
-        <div class="flex items-center justify-between gap-3">
+        <div class="flex min-w-0 flex-wrap items-center justify-between gap-3 max-[480px]:gap-1.5">
           <span class="text-xs font-medium text-muted">Port forwarding</span>
-          <div class="flex gap-2">
+          <div class="flex flex-wrap gap-2 max-[480px]:gap-1">
             {#if hide && firstHeldRow >= 0}
               <button type="button" class={smallBtn} onclick={() => reveal(() => localEls[firstHeldRow])}>
                 Reveal
@@ -432,7 +433,7 @@
           </div>
         </div>
         {#if fields.forwards.length}
-          <div class="{forwardGrid} text-[11px] text-faint">
+          <div class="{forwardGrid} text-[11px] text-faint max-[480px]:hidden">
             <span>Local port</span>
             <span>Remote host</span>
             <span>Port</span>
@@ -478,7 +479,7 @@
               />
               <button
                 type="button"
-                class="grid h-7 w-7 place-items-center rounded-lg text-muted transition hover:bg-surface-inset hover:text-fg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"
+                class="grid h-7 w-7 place-items-center rounded-lg text-muted transition hover:bg-surface-inset hover:text-fg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus max-[480px]:h-6 max-[480px]:w-6 max-[480px]:justify-self-end"
                 title="Remove forward {i + 1}"
                 aria-label="Remove forward {i + 1}"
                 onclick={() => {
@@ -495,8 +496,8 @@
             to share it on your network. The remote host is resolved by the server, so
             <span class="font-mono">localhost</span> is the server itself.
           </p>
-          <div class="flex items-center justify-between gap-4 pt-1">
-            <span class="text-sm text-fg">Start tunnel when ValkyrieSSH opens</span>
+          <div class="flex min-w-0 flex-wrap items-center justify-between gap-4 pt-1 max-[480px]:gap-2">
+            <span class="min-w-0 break-words text-sm text-fg">Start tunnel when ValkyrieSSH opens</span>
             <button
               type="button"
               role="switch"
@@ -527,7 +528,7 @@
       {/if}
     </div>
 
-    <footer class="flex justify-end gap-2 border-t border-default px-5 py-3">
+    <footer class="flex flex-wrap justify-end gap-2 border-t border-default px-5 py-3 max-sm:gap-1 max-sm:px-2 max-sm:py-2 max-[320px]:px-1.5">
       <Button variant="ghost" onclick={onCancel}>Cancel</Button>
       <Button variant="primary" type="submit" disabled={saving}>
         {mode === 'add' ? 'Add host' : 'Save'}

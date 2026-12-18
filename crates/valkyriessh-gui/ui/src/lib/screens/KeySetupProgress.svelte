@@ -49,9 +49,9 @@
   {@const run = $keySetup}
   {@const phase = run.phase}
   <Modal label="Key setup" onClose={dismissKeySetup}>
-    <div class="space-y-4 px-5 py-4">
-      <div class="flex items-center gap-2.5">
-        <Icon name="key" size={16} />
+    <div class="min-w-0 space-y-4 break-words px-5 py-4 max-sm:space-y-3 max-sm:px-2 max-sm:py-2 max-[320px]:px-1.5">
+      <div class="flex min-w-0 items-center gap-2.5 max-sm:gap-2">
+        <span class="shrink-0"><Icon name="key" size={16} /></span>
         <h2 class="min-w-0 truncate text-sm font-semibold">SSH key setup — {run.hostName}</h2>
       </div>
 
@@ -59,7 +59,7 @@
         {@const index = phase.step?.index ?? 0}
         {@const total = phase.step?.total ?? 6}
         <div class="space-y-2">
-          <div class="flex items-center justify-between gap-3 text-xs">
+          <div class="flex min-w-0 flex-wrap items-center justify-between gap-3 text-xs max-[480px]:gap-1">
             <span class="min-w-0 truncate text-muted">{phase.step?.description ?? 'Connecting…'}</span>
             <span class="shrink-0 tabular-nums text-faint">{index}/{total}</span>
           </div>
@@ -70,7 +70,7 @@
             ></div>
           </div>
         </div>
-        <p class="text-xs text-faint">
+        <p class="break-words text-xs text-faint">
           Generating a key, authorising it on the server, and — with sudo — disabling
           password auth. Password auth is never disabled before key auth is verified.
         </p>
@@ -96,7 +96,7 @@
             {/if}
           </div>
         </div>
-        <div class="flex justify-end">
+        <div class="flex flex-wrap justify-end gap-2">
           <Button variant="primary" onclick={dismissKeySetup}>Done</Button>
         </div>
       {:else if phase.kind === 'failed'}
@@ -129,7 +129,7 @@
             {/if}
           </div>
         </div>
-        <div class="flex justify-end gap-2">
+        <div class="flex flex-wrap justify-end gap-2 max-[480px]:gap-1">
           {#if phase.passwordMayBeOff}
             <Button variant="secondary" onclick={() => openTerminal(run.hostName)}>Open terminal</Button>
           {/if}
@@ -147,7 +147,7 @@
             <p class="break-words text-xs text-faint">Cause: {$maskText(phase.result)}</p>
           </div>
         </div>
-        <div class="flex justify-end">
+        <div class="flex flex-wrap justify-end gap-2">
           <Button variant="ghost" onclick={dismissKeySetup}>Close</Button>
         </div>
       {/if}

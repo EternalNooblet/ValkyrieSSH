@@ -781,9 +781,9 @@
 >
   {#if inSplit}
     <div
-      class="flex shrink-0 items-center justify-between gap-2 border-b border-default bg-surface-raised/80 px-2.5 py-1 text-xs"
+      class="flex min-w-0 shrink-0 flex-wrap items-center justify-between gap-2 border-b border-default bg-surface-raised/80 px-2.5 py-1 text-xs max-sm:gap-1 max-sm:px-1.5 max-sm:py-0.5"
     >
-      <div class="flex min-w-0 items-center gap-2">
+      <div class="flex min-w-0 max-w-full items-center gap-2 max-sm:gap-1">
         <span
           class="h-2 w-2 shrink-0 rounded-full"
           class:bg-status-ok={session.status === 'connected'}
@@ -791,7 +791,7 @@
           class:bg-status-off={session.status === 'closed'}
           class:bg-status-unknown={session.status === 'connecting' || session.status === 'unknown'}
         ></span>
-        <span class="truncate font-medium text-fg">{session.hostName}</span>
+        <span class="min-w-0 truncate font-medium text-fg" title={session.hostName}>{session.hostName}</span>
         {#if session.tmuxSession}
           <span class="shrink-0 rounded bg-surface-inset px-1.5 py-0.5 font-mono text-[10px] text-muted">
             tmux:{session.tmuxSession}
@@ -803,7 +803,7 @@
           </span>
         {/if}
       </div>
-      <div class="flex shrink-0 items-center gap-1">
+      <div class="flex min-w-0 shrink-0 flex-wrap items-center gap-1">
         {#if showReconnectBanner}
           <button
             type="button"
@@ -830,15 +830,15 @@
     <div
       role="region"
       aria-label="Session reconnect controls"
-      class="z-20 flex shrink-0 flex-wrap items-center justify-between gap-2 border-b border-default bg-surface-raised px-3 py-2 text-xs"
+      class="z-20 flex min-w-0 shrink-0 flex-wrap items-center justify-between gap-2 border-b border-default bg-surface-raised px-3 py-2 text-xs max-sm:gap-1 max-sm:px-2 max-sm:py-1.5 max-[320px]:px-1"
     >
-      <div class="flex items-center gap-2">
+      <div class="flex min-w-0 flex-1 items-center gap-2">
         <span
-          class="h-2 w-2 rounded-full"
+          class="h-2 w-2 shrink-0 rounded-full"
           class:bg-status-crit={session.status === 'failed'}
           class:bg-status-off={session.status === 'closed'}
         ></span>
-        <span class="font-medium text-fg">
+        <span class="min-w-0 break-words font-medium text-fg">
           {#if session.restored}
             Restored tab ({session.hostName})
           {:else if session.status === 'failed'}
@@ -848,10 +848,10 @@
           {/if}
         </span>
       </div>
-      <div class="flex flex-wrap items-center gap-1.5">
+      <div class="flex min-w-0 max-w-full flex-wrap items-center gap-1.5 max-[480px]:w-full max-[480px]:gap-1">
         <button
           type="button"
-          class="rounded-md bg-accent px-2.5 py-1 text-xs font-medium text-accent-fg transition hover:opacity-90"
+          class="max-w-full rounded-md bg-accent px-2.5 py-1 text-xs font-medium text-accent-fg transition hover:opacity-90 max-[480px]:px-1.5 max-[480px]:py-0.5 max-[480px]:text-[10px]"
           onclick={() => reconnectRunner?.()}
         >
           Reconnect
@@ -861,7 +861,7 @@
           bind:value={tmuxInput}
           placeholder="tmux session (optional)"
           aria-label="tmux session name"
-          class="w-36 rounded-md border border-default bg-surface-inset px-2 py-1 text-xs text-fg placeholder:text-muted focus:border-accent focus:outline-none"
+          class="w-36 min-w-0 max-w-full rounded-md border border-default bg-surface-inset px-2 py-1 text-xs text-fg placeholder:text-muted focus:border-accent focus:outline-none max-[480px]:w-full max-[480px]:basis-full max-[320px]:px-1"
           onkeydown={(e) => {
             if (e.key === 'Enter' && tmuxValid) {
               e.preventDefault();
@@ -873,14 +873,14 @@
           type="button"
           disabled={!tmuxValid}
           title="Reconnect and attach or create this tmux session"
-          class="rounded-md border border-default bg-surface px-2.5 py-1 text-xs font-medium text-fg transition hover:bg-surface-inset disabled:pointer-events-none disabled:opacity-40"
+          class="max-w-full rounded-md border border-default bg-surface px-2.5 py-1 text-xs font-medium text-fg transition hover:bg-surface-inset disabled:pointer-events-none disabled:opacity-40 max-[480px]:px-1.5 max-[480px]:py-0.5 max-[480px]:text-[10px]"
           onclick={() => reconnectRunner?.(tmuxInput)}
         >
           Reconnect + tmux
         </button>
         <button
           type="button"
-          class="rounded-md px-2 py-1 text-xs text-muted transition hover:bg-surface-inset hover:text-fg"
+          class="max-w-full rounded-md px-2 py-1 text-xs text-muted transition hover:bg-surface-inset hover:text-fg max-[480px]:px-1.5 max-[480px]:py-0.5 max-[480px]:text-[10px]"
           onclick={() => requestCloseSession(session.id)}
         >
           Close
@@ -906,7 +906,7 @@
   {#if toast}
     <div
       role="status"
-      class="pointer-events-none absolute bottom-6 right-6 rounded-full bg-surface-raised px-3 py-1.5 text-xs text-fg shadow-soft"
+      class="pointer-events-none absolute bottom-6 right-6 max-w-[calc(100%-1rem)] truncate rounded-full bg-surface-raised px-3 py-1.5 text-xs text-fg shadow-soft max-sm:bottom-2 max-sm:right-2 max-[480px]:px-2 max-[480px]:py-1"
     >
       {toast}
     </div>
@@ -918,7 +918,7 @@
     data-term-menu
     role="menu"
     aria-label="Terminal"
-    class="fixed z-40 w-44 overflow-hidden rounded-xl border border-default bg-surface-raised py-1 text-sm shadow-soft"
+    class="fixed z-40 w-44 max-w-[calc(100vw-0.5rem)] overflow-hidden rounded-xl border border-default bg-surface-raised py-1 text-sm shadow-soft max-[480px]:w-40 max-[480px]:text-xs"
     style="left: {menu.x}px; top: {menu.y}px;"
   >
     {@render menuItem('Copy', isMac ? '⌘C' : 'Ctrl+Shift+C', menu.hasSelection, () => menuAction('copy'))}
@@ -935,7 +935,7 @@
     role="menuitem"
     disabled={!enabled}
     onclick={run}
-    class="flex w-full items-center justify-between gap-3 px-3 py-1.5 text-left transition hover:bg-accent hover:text-accent-fg disabled:pointer-events-none disabled:opacity-40"
+    class="flex w-full min-w-0 flex-wrap items-center justify-between gap-x-3 gap-y-0.5 px-3 py-1.5 text-left transition hover:bg-accent hover:text-accent-fg disabled:pointer-events-none disabled:opacity-40 max-[480px]:gap-x-1 max-[480px]:px-2"
   >
     <span>{label}</span>
     {#if keys}<span class="text-xs opacity-60">{keys}</span>{/if}
@@ -953,10 +953,10 @@
         class="mt-3 max-h-48 overflow-auto rounded-lg bg-surface-inset p-3 font-mono text-xs leading-relaxed">{pendingPaste.length > 4000
           ? pendingPaste.slice(0, 4000) + '\n…'
           : pendingPaste}</pre>
-      <div class="mt-4 flex justify-end gap-2">
+      <div class="mt-4 flex flex-wrap justify-end gap-2 max-sm:mt-2 max-sm:gap-1">
         <button
           type="button"
-          class="rounded-full px-4 py-1.5 text-sm text-muted transition hover:bg-surface-inset hover:text-fg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"
+          class="rounded-full px-4 py-1.5 text-sm text-muted transition hover:bg-surface-inset hover:text-fg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus max-sm:px-2 max-sm:py-1 max-sm:text-xs"
           onclick={() => (pendingPaste = null)}
         >
           Cancel

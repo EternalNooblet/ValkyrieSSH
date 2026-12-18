@@ -128,12 +128,12 @@
 </script>
 
 <Modal label="Run snippet" onClose={onCancel}>
-  <header class="border-b border-default px-5 py-3.5">
+  <header class="border-b border-default px-5 py-3.5 max-sm:px-2 max-sm:py-2">
     <h2 class="truncate text-sm font-semibold">Run “{snippet.name}”</h2>
     <p class="mt-0.5 truncate font-mono text-xs text-faint">{snippet.command}</p>
   </header>
 
-  <div class="min-h-0 flex-1 space-y-4 overflow-y-auto px-5 py-4">
+  <div class="min-h-0 flex-1 space-y-4 overflow-y-auto px-5 py-4 max-sm:space-y-3 max-sm:px-2 max-sm:py-2 max-[320px]:px-1.5">
     {#if params.length}
       <div class="space-y-3">
         <h3 class="text-[11px] font-medium uppercase tracking-[0.18em] text-faint">Parameters</h3>
@@ -155,13 +155,13 @@
       {#if choices.length > 3}
         <!-- Search + quick select/deselect (issue 137). Quick-select covers the visible
              (filtered) hosts minus read-only ones; Deselect clears everything. -->
-        <div class="flex items-center gap-2">
+        <div class="flex min-w-0 flex-wrap items-center gap-2 max-[480px]:gap-1">
           <input
             type="search"
             bind:value={query}
             aria-label="Filter hosts"
             placeholder="Filter hosts…"
-            class="{field} flex-1"
+            class="{field} min-w-0 flex-1 max-[480px]:basis-full"
           />
           <Button variant="ghost" onclick={selectAllVisible}>Select all</Button>
           <Button variant="ghost" onclick={deselectAll}>Deselect all</Button>
@@ -179,8 +179,8 @@
                 role="checkbox"
                 aria-checked={checked}
                 aria-label={host.name}
-                class="flex w-full items-center gap-3 rounded-lg px-3 py-2 text-left text-sm transition
-                  focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus
+                class="flex w-full min-w-0 flex-wrap items-center gap-3 rounded-lg px-3 py-2 text-left text-sm transition
+                  focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus max-sm:gap-2 max-sm:px-2 max-sm:py-1.5
                   {checked ? 'bg-accent text-accent-fg' : 'text-muted hover:bg-surface-inset hover:text-fg'}"
                 onclick={() => toggleHost(host.name)}
               >
@@ -188,7 +188,7 @@
                   {#if checked}<Icon name="check" size={11} />{/if}
                 </span>
                 <StatusDot status={hostStatusDot($statuses.get(host.name))} />
-                <span class="min-w-0 flex-1 truncate font-medium">{host.name}</span>
+                <span class="min-w-0 flex-1 truncate font-medium" title={host.name}>{host.name}</span>
                 {#if host.environment === 'production'}
                   <span
                     class="shrink-0 rounded bg-status-crit/20 px-1.5 py-0.5 text-[10px] font-semibold uppercase text-status-crit"
@@ -215,7 +215,7 @@
                     READ-ONLY
                   </span>
                 {/if}
-                <span class="shrink-0 truncate font-mono text-xs {checked ? '' : 'text-faint'}">
+                <span class="min-w-0 shrink-0 truncate font-mono text-xs max-sm:hidden {checked ? '' : 'text-faint'}">
                   {host.user}@{displayHostname(host.hostname, $streamerMode)}
                 </span>
               </button>
@@ -231,7 +231,7 @@
     {#if selectedReadOnly.length > 0}
       <div
         role="alert"
-        class="rounded-lg border border-status-warn/40 bg-status-warn/10 px-3 py-2 text-xs text-status-warn"
+        class="break-words rounded-lg border border-status-warn/40 bg-status-warn/10 px-3 py-2 text-xs text-status-warn max-sm:px-2"
       >
         Read-only host(s) selected ({selectedReadOnly.join(', ')}). Deselect them to run this snippet.
       </div>
@@ -240,26 +240,26 @@
     {#if selectedProduction.length > 0}
       <div
         role="alert"
-        class="space-y-2 rounded-lg border border-status-crit/40 bg-status-crit/10 px-3 py-2.5 text-xs"
+        class="break-words space-y-2 rounded-lg border border-status-crit/40 bg-status-crit/10 px-3 py-2.5 text-xs max-sm:px-2"
       >
-        <p class="font-semibold text-status-crit">
+        <p class="break-words font-semibold text-status-crit">
           Production target{selectedProduction.length === 1 ? '' : 's'} selected:
           <span class="font-mono">{selectedProduction.join(', ')}</span>
         </p>
-        <label class="flex cursor-pointer items-center gap-2 text-fg">
+        <label class="flex min-w-0 cursor-pointer items-start gap-2 text-fg">
           <input type="checkbox" bind:checked={productionConfirmed} class="accent-current" />
           <span>I confirm running “{snippet.name}” on these production host(s).</span>
         </label>
       </div>
     {/if}
 
-    <label class="flex cursor-pointer items-center gap-2 text-xs text-muted">
+    <label class="flex min-w-0 cursor-pointer items-start gap-2 text-xs text-muted">
       <input type="checkbox" bind:checked={stream} class="accent-current" />
-      Stream output live — lines appear as they complete, and the run can be stopped.
+      <span class="min-w-0 break-words">Stream output live — lines appear as they complete, and the run can be stopped.</span>
     </label>
   </div>
 
-  <footer class="flex justify-end gap-2 border-t border-default px-5 py-3">
+  <footer class="flex flex-wrap justify-end gap-2 border-t border-default px-5 py-3 max-sm:gap-1 max-sm:px-2 max-sm:py-2 max-[320px]:px-1.5">
     <Button variant="ghost" onclick={onCancel}>Cancel</Button>
     <Button variant="primary" onclick={run} disabled={!canRun}>
       Run on {selected.size} {selected.size === 1 ? 'host' : 'hosts'}

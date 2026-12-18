@@ -115,9 +115,9 @@
   // Buttons keep the keyboard in the query, so Enter goes on stepping after a click.
   const keepFocus = (e: MouseEvent) => e.preventDefault();
   const iconButton =
-    'flex h-7 w-7 items-center justify-center rounded-md text-muted transition hover:bg-surface-inset ' +
+    'flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-muted transition hover:bg-surface-inset ' +
     'hover:text-fg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus ' +
-    'disabled:cursor-not-allowed disabled:opacity-40';
+    'disabled:cursor-not-allowed disabled:opacity-40 max-[480px]:h-6 max-[480px]:w-6';
   const toggleOn = 'bg-surface-inset text-fg';
   let noMatches = $derived(
     result.kind === 'invalid' || (result.kind === 'matches' && result.count === 0)
@@ -127,7 +127,7 @@
 
 <div
   role="search"
-  class="absolute right-4 z-10 flex items-center gap-1 rounded-xl border border-default bg-surface-raised py-1 pl-3 pr-1 shadow-soft"
+  class="absolute right-4 z-10 flex max-w-[calc(100vw-1rem)] flex-wrap items-center gap-1 rounded-xl border border-default bg-surface-raised py-1 pl-3 pr-1 shadow-soft max-sm:left-1 max-sm:right-1 max-sm:max-w-none max-sm:gap-0.5 max-sm:pl-2 max-sm:pr-1 max-[320px]:left-0.5 max-[320px]:right-0.5 max-[320px]:px-1"
   style="top: max(var(--titlebar-h), 0.5rem);"
 >
   <span class="flex text-muted"><Icon name="search" size={14} /></span>
@@ -142,10 +142,10 @@
     autocomplete="off"
     autocapitalize="off"
     spellcheck="false"
-    class="w-44 bg-transparent px-1 py-1 text-sm text-fg outline-none placeholder:text-faint"
+    class="w-44 min-w-0 max-w-full bg-transparent px-1 py-1 text-sm text-fg outline-none placeholder:text-faint max-sm:w-auto max-sm:flex-1"
   />
   <span
-    class="min-w-[5.5rem] whitespace-nowrap pr-1 text-right text-xs tabular-nums {noMatches
+    class="min-w-[5.5rem] whitespace-nowrap pr-1 text-right text-xs tabular-nums max-[480px]:sr-only {noMatches
       ? 'text-status-crit'
       : 'text-muted'}"
     aria-live="polite">{findLabel(result)}</span

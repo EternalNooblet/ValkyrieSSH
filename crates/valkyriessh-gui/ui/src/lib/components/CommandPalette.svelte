@@ -133,17 +133,21 @@
     }
   }
 
-  const rowBase = 'flex w-full items-center gap-3 rounded-lg px-3 py-2 text-left text-sm transition';
+  const rowBase =
+    'flex w-full min-w-0 items-center gap-3 rounded-lg px-3 py-2 text-left text-sm transition ' +
+    'max-sm:gap-2 max-sm:px-2 max-sm:py-1.5 max-[480px]:gap-1.5 max-[480px]:px-1.5 max-[480px]:py-1 max-[480px]:text-xs';
   const rowState = (active: boolean): string =>
     active ? 'bg-accent text-accent-fg' : 'text-muted hover:bg-surface-inset hover:text-fg';
-  const sectionHead = 'px-3 pb-1 pt-2 text-[11px] font-medium uppercase tracking-[0.18em] text-faint';
+  const sectionHead =
+    'px-3 pb-1 pt-2 text-[11px] font-medium uppercase tracking-[0.18em] text-faint ' +
+    'max-sm:px-2 max-sm:pb-0.5 max-sm:pt-1';
 </script>
 
 <svelte:window onkeydown={onKeydown} />
 
 {#if $palette.open}
   <div
-    class="fixed inset-0 z-50 flex items-start justify-center px-4 pt-[14vh]"
+    class="fixed inset-0 z-50 flex items-start justify-center px-4 pt-[14vh] max-sm:px-1 max-sm:pt-1 max-[480px]:px-0.5 max-[480px]:pt-0.5"
     role="dialog"
     aria-modal="true"
     aria-label={$palette.mode === 'pickHost' ? 'Pick a host' : 'Command palette'}
@@ -157,9 +161,9 @@
     ></button>
 
     <div
-      class="relative w-full max-w-xl overflow-hidden rounded-2xl border border-default bg-glass shadow-soft backdrop-blur-md"
+      class="relative w-full max-w-xl min-w-0 overflow-hidden rounded-2xl border border-default bg-glass shadow-soft backdrop-blur-md max-sm:rounded-xl max-[480px]:rounded-lg"
     >
-      <div class="flex items-center gap-3 border-b border-default px-4">
+      <div class="flex min-w-0 items-center gap-3 border-b border-default px-4 max-sm:gap-2 max-sm:px-2">
         <span class="text-faint"><Icon name="search" /></span>
         <input
           bind:this={inputEl}
@@ -169,11 +173,11 @@
           aria-label={placeholder}
           autocomplete="off"
           spellcheck="false"
-          class="w-full bg-transparent py-3.5 text-sm text-fg outline-none placeholder:text-faint"
+          class="w-full min-w-0 bg-transparent py-3.5 text-sm text-fg outline-none placeholder:text-faint max-sm:py-2 max-[480px]:py-1.5 max-[480px]:text-xs"
         />
       </div>
 
-      <ul bind:this={listEl} class="max-h-[min(24rem,50vh)] overflow-y-auto p-2">
+      <ul bind:this={listEl} class="max-h-[min(24rem,50vh)] overflow-y-auto p-2 max-sm:p-1">
         {#if items.length === 0}
           <li class="px-3 py-6 text-center text-sm text-muted">{emptyMessage}</li>
         {:else}
@@ -204,13 +208,13 @@
                 {:else if item.kind === 'command'}
                   <Icon name="eye" size={16} />
                   <span class="min-w-0 flex-1 truncate">{item.label}</span>
-                  <span class="shrink-0 font-mono text-xs {selected === i ? '' : 'text-faint'}">
+                  <span class="shrink-0 font-mono text-xs max-sm:hidden {selected === i ? '' : 'text-faint'}">
                     {streamerChordLabel}
                   </span>
                 {:else}
                   <StatusDot status={hostStatusDot($statuses.get(item.host.name))} />
                   <span class="min-w-0 flex-1 truncate font-medium">{item.host.name}</span>
-                  <span class="shrink-0 truncate font-mono text-xs {selected === i ? '' : 'text-faint'}">
+                  <span class="min-w-0 shrink-0 truncate font-mono text-xs max-sm:hidden {selected === i ? '' : 'text-faint'}">
                     {item.host.user}@{displayHostname(item.host.hostname, $streamerMode)}
                   </span>
                 {/if}
@@ -221,7 +225,7 @@
       </ul>
 
       <div
-        class="flex items-center gap-4 border-t border-default px-4 py-2 font-mono text-[11px] text-faint"
+        class="flex items-center gap-4 border-t border-default px-4 py-2 font-mono text-[11px] text-faint max-sm:hidden"
       >
         <span>↑↓ navigate</span>
         <span>↵ select</span>

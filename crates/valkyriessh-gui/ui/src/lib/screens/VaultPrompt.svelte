@@ -81,43 +81,43 @@
   onClose={cancel}
 >
   <form
-    class="space-y-4 px-5 py-4"
+    class="min-w-0 space-y-4 break-words px-5 py-4 max-sm:space-y-3 max-sm:px-2 max-sm:py-2 max-[320px]:px-1.5"
     onsubmit={(e) => {
       e.preventDefault();
       void submit();
     }}
   >
-    <div class="flex items-center gap-2.5">
-      <Icon name="shield" size={16} />
+    <div class="flex min-w-0 items-center gap-2.5 max-sm:gap-2">
+      <span class="shrink-0"><Icon name="shield" size={16} /></span>
       <h2 class="min-w-0 truncate text-sm font-semibold">
         {mode === 'create' ? 'Create encrypted credential vault' : 'Unlock credential vault'}
       </h2>
     </div>
-    <p class="text-xs text-muted">
+    <p class="break-words text-xs text-muted">
       {mode === 'create'
         ? 'Host passwords are stored encrypted on disk behind this master password. It must be at least 8 characters and cannot be recovered if lost.'
         : 'Enter the vault master password to unlock stored host passwords for this session.'}
     </p>
-    <label class="block space-y-1 text-xs font-medium text-muted">
+    <label class="block min-w-0 space-y-1 text-xs font-medium text-muted">
       <span>Master password</span>
       <input
         bind:this={input}
         type="password"
         bind:value={master}
-        class={field}
+        class="w-full min-w-0 rounded-lg bg-surface-inset px-3 py-2 text-sm text-fg outline-none focus-visible:ring-2 focus-visible:ring-focus placeholder:text-faint max-[480px]:px-2 max-[480px]:py-1.5"
         autocomplete="off"
       />
     </label>
     {#if mode === 'create'}
-      <label class="block space-y-1 text-xs font-medium text-muted">
+      <label class="block min-w-0 space-y-1 text-xs font-medium text-muted">
         <span>Confirm password</span>
-        <input type="password" bind:value={confirm} class={field} autocomplete="off" />
+        <input type="password" bind:value={confirm} class="w-full min-w-0 rounded-lg bg-surface-inset px-3 py-2 text-sm text-fg outline-none focus-visible:ring-2 focus-visible:ring-focus placeholder:text-faint max-[480px]:px-2 max-[480px]:py-1.5" autocomplete="off" />
       </label>
     {/if}
     {#if error}
-      <p class="text-xs text-status-crit">{error}</p>
+      <p class="break-words text-xs text-status-crit">{error}</p>
     {/if}
-    <div class="flex justify-end gap-2">
+    <div class="flex flex-wrap justify-end gap-2 max-[480px]:gap-1">
       <Button variant="ghost" type="button" onclick={cancel}>Cancel</Button>
       <Button
         variant="primary"

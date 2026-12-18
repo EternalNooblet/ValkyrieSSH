@@ -46,7 +46,8 @@
 
   const rowBase =
     'flex w-full min-w-0 items-center gap-2 rounded px-2 py-1.5 text-left text-sm transition ' +
-    'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus';
+    'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus ' +
+    'max-sm:gap-1.5 max-sm:px-1.5 max-sm:py-1 max-[320px]:gap-1 max-[320px]:px-1';
   // The date column appears once the pane is wide enough to keep names readable. It
   // never wraps: under GDK_DPI_SCALE the rem it is sized in can shrink below its text.
   const modifiedCol = 'hidden min-w-36 shrink-0 whitespace-nowrap text-right lg:inline';
@@ -59,16 +60,16 @@
   class="flex min-h-0 min-w-0 flex-1 flex-col transition
     {dropActive ? 'bg-surface-inset ring-2 ring-inset ring-accent' : ''}"
 >
-  <header class="shrink-0 border-b border-default px-3 py-2.5">
-    <div class="flex items-center justify-between gap-2">
+  <header class="shrink-0 border-b border-default px-3 py-2.5 max-sm:px-2 max-sm:py-2 max-[320px]:px-1">
+    <div class="flex min-w-0 flex-wrap items-center justify-between gap-2 max-[480px]:gap-1">
       <h2
         title={title}
-        class="truncate text-xs font-semibold uppercase tracking-[0.14em] text-muted"
+        class="min-w-0 truncate text-xs font-semibold uppercase tracking-[0.14em] text-muted"
       >
         {title}
       </h2>
 
-      <div class="flex shrink-0 items-center gap-1">
+      <div class="flex min-w-0 max-w-full shrink-0 flex-wrap items-center justify-end gap-1 max-sm:gap-0.5 max-[480px]:w-full max-[480px]:justify-start">
         {@render toolbar?.()}
         {#if overflow}
           <div class="md:hidden">
@@ -79,7 +80,7 @@
         {/if}
       </div>
     </div>
-    <div class="mt-1 flex items-center gap-2 text-xs text-faint">
+    <div class="mt-1 flex min-w-0 flex-wrap items-center gap-2 text-xs text-faint max-[480px]:mt-0.5">
       <span class="min-w-0 truncate font-mono" title={pane.path}>{pane.path || '—'}</span>
       {#if pane.loading && pane.entries.length > 0}
         <span class="shrink-0">Loading…</span>
@@ -87,19 +88,19 @@
     </div>
   </header>
 
-  <div class="min-h-0 flex-1 overflow-y-auto px-1.5 py-1.5">
+  <div class="min-h-0 flex-1 overflow-y-auto px-1.5 py-1.5 max-[320px]:px-1 max-[320px]:py-1">
     {#if pane.error}
-      <p class="px-2 py-6 text-center text-sm text-status-crit">{$maskText(pane.error)}</p>
+      <p class="break-words px-2 py-6 text-center text-sm text-status-crit max-sm:py-3 max-[480px]:px-1 max-[480px]:py-2">{$maskText(pane.error)}</p>
     {:else if pane.loading && pane.entries.length === 0}
-      <p class="px-2 py-6 text-center text-sm text-faint">Loading…</p>
+      <p class="px-2 py-6 text-center text-sm text-faint max-sm:py-3 max-[480px]:px-1 max-[480px]:py-2">Loading…</p>
 
     {:else if pane.entries.length === 0}
-      <p class="px-2 py-6 text-center text-sm text-faint">Empty directory</p>
+      <p class="px-2 py-6 text-center text-sm text-faint max-sm:py-3 max-[480px]:px-1 max-[480px]:py-2">Empty directory</p>
 
     {:else}
       <div
         class="flex items-center gap-2 px-2 pb-1 pl-[2.125rem] text-[0.65rem] font-semibold uppercase
-          tracking-[0.12em] text-faint"
+          tracking-[0.12em] text-faint max-[480px]:hidden"
         aria-hidden="true"
       >
         <span class="min-w-0 flex-1 pl-[1.4rem]">Name</span>
@@ -112,7 +113,7 @@
           {@const marked = pane.marked.has(entry.path)}
           {@const dropHere = dropActive && entry.isDir && dropDir === entry.path}
           <li
-            class="flex items-center gap-1.5 rounded {dropHere ? 'ring-2 ring-accent' : ''}"
+            class="flex min-w-0 items-center gap-1.5 rounded max-[320px]:gap-1 {dropHere ? 'ring-2 ring-accent' : ''}"
             data-dir-path={entry.isDir ? entry.path : undefined}
           >
             {#if isParent}
@@ -124,7 +125,7 @@
                 aria-checked={marked}
                 aria-label="Mark {entry.name}"
                 class="grid h-4 w-4 shrink-0 place-items-center rounded border transition
-                  focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus
+                  focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus max-sm:h-3.5 max-sm:w-3.5
                   {marked
                     ? 'border-accent bg-accent text-accent-fg'
                     : 'border-strong text-transparent'}"
@@ -147,7 +148,7 @@
                 {entry.name}
               </span>
               {#if !entry.isDir}
-                <span class="shrink-0 tabular-nums text-xs text-faint">{formatBytes(entry.size)}</span>
+                <span class="shrink-0 tabular-nums text-xs text-faint max-[320px]:hidden">{formatBytes(entry.size)}</span>
               {/if}
               {#if !isParent}
                 <span

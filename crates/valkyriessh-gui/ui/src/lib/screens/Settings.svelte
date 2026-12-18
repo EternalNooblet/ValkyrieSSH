@@ -517,43 +517,49 @@ async function saveGeneral() {
     active ? 'bg-accent text-accent-fg' : 'text-muted hover:bg-surface-inset hover:text-fg';
 </script>
 
-<section class="mx-auto min-h-full max-w-2xl p-6">
+<section class="mx-auto min-h-full min-w-0 max-w-2xl break-words p-6 max-md:px-3 max-sm:p-3 max-[480px]:p-2 max-[320px]:p-1">
   <h1 class="mb-5 text-lg font-semibold tracking-tight">{tr('settings.heading')}</h1>
 
   <div class="space-y-4">
     <!-- Appearance -->
-    <Surface class="p-5">
+    <Surface class="p-5 max-sm:p-3 max-[480px]:p-2 max-[320px]:p-1.5">
       <h2 class="mb-3 text-sm font-semibold">{tr('settings.appearance')}</h2>
-      <div class="flex items-center justify-between gap-4">
+      <div class="flex min-w-0 flex-wrap items-center justify-between gap-4 max-sm:gap-2">
         <div>
           <p class="text-sm">{tr('settings.theme')}</p>
           <p class="text-xs text-muted">{tr('settings.themeHint')}</p>
         </div>
-        <div class="flex gap-1 rounded-xl bg-surface-inset p-1">
+        <div class="flex max-w-full flex-wrap gap-1 rounded-xl bg-surface-inset p-1">
           <button
             type="button"
             class="{seg} {segState($theme === 'light')}"
+            title={tr('settings.light')}
+            aria-label={tr('settings.light')}
             aria-pressed={$theme === 'light'}
             onclick={() => theme.set('light')}
           >
             <span class="flex items-center gap-1.5">
-              <Icon name="sun" size={14} /> {tr('settings.light')}
+              <span class="shrink-0"><Icon name="sun" size={14} /></span>
+              <span class="max-[480px]:sr-only">{tr('settings.light')}</span>
             </span>
           </button>
           <button
             type="button"
             class="{seg} {segState($theme === 'dark')}"
+            title={tr('settings.dark')}
+            aria-label={tr('settings.dark')}
             aria-pressed={$theme === 'dark'}
             onclick={() => theme.set('dark')}
           >
             <span class="flex items-center gap-1.5">
-              <Icon name="moon" size={14} /> {tr('settings.dark')}
+              <span class="shrink-0"><Icon name="moon" size={14} /></span>
+              <span class="max-[480px]:sr-only">{tr('settings.dark')}</span>
             </span>
           </button>
         </div>
       </div>
       <!-- Language (#63): manual override of browser detection, persisted to localStorage. -->
-      <div class="mt-4 flex items-center justify-between gap-4">
+      <div class="mt-4 flex min-w-0 flex-wrap items-center justify-between gap-4 max-sm:gap-2">
         <div>
           <p class="text-sm">{tr('settings.language')}</p>
           <p class="text-xs text-muted">{tr('settings.languageHint')}</p>
@@ -561,7 +567,7 @@ async function saveGeneral() {
         <Select
           value={$lang}
           aria-label={tr('settings.language')}
-          class="w-28 rounded-lg bg-surface-inset px-3 py-1.5 text-sm text-fg outline-none focus-visible:ring-2 focus-visible:ring-focus"
+          class="w-28 max-w-full rounded-lg bg-surface-inset px-3 py-1.5 text-sm text-fg outline-none focus-visible:ring-2 focus-visible:ring-focus max-[480px]:w-20 max-[320px]:w-16 max-[320px]:px-1.5"
           onchange={(e) => setLang((e.currentTarget as HTMLSelectElement).value as Lang)}
         >
           <option value="en">{LANG_LABELS.en}</option>
@@ -571,8 +577,8 @@ async function saveGeneral() {
     </Surface>
 
     <!-- Terminal font family & size (upstream issues 121 and 156) -->
-    <Surface class="p-5">
-      <div class="mb-3 flex items-center justify-between gap-4">
+    <Surface class="p-5 max-sm:p-3 max-[480px]:p-2 max-[320px]:p-1.5">
+      <div class="mb-3 flex min-w-0 flex-wrap items-center justify-between gap-4 max-sm:gap-2">
         <h2 class="text-sm font-semibold">{tr('settings.terminalFont')}</h2>
         <button
           type="button"
@@ -594,7 +600,7 @@ async function saveGeneral() {
               value={$terminalFont.fontFamily}
               placeholder={tr('settings.fontFamilyPlaceholder')}
               aria-label={tr('settings.fontFamily')}
-              class="w-56 rounded-lg bg-surface-inset px-3 py-1.5 font-mono text-xs text-fg outline-none focus-visible:ring-2 focus-visible:ring-focus placeholder:text-faint"
+              class="w-56 min-w-0 max-w-full rounded-lg bg-surface-inset px-3 py-1.5 font-mono text-xs text-fg outline-none focus-visible:ring-2 focus-visible:ring-focus placeholder:text-faint max-[480px]:w-full max-[320px]:px-1.5"
               onchange={(e) => terminalFont.setFontFamily((e.currentTarget as HTMLInputElement).value)}
             />
           </div>
@@ -602,7 +608,7 @@ async function saveGeneral() {
             {#each FONT_PRESETS as preset (preset.label)}
               <button
                 type="button"
-                class="rounded-full px-2.5 py-0.5 text-xs transition {$terminalFont.fontFamily === preset.value
+                class="max-w-full rounded-full px-2.5 py-0.5 text-xs transition max-[320px]:px-1.5 max-[320px]:text-[10px] {$terminalFont.fontFamily === preset.value
                   ? 'bg-accent text-accent-fg'
                   : 'bg-surface-inset text-muted hover:text-fg'}"
                 onclick={() => terminalFont.setFontFamily(preset.value)}
@@ -613,29 +619,29 @@ async function saveGeneral() {
           </div>
         </div>
 
-        <div class="flex items-center justify-between gap-4">
+        <div class="flex min-w-0 flex-wrap items-center justify-between gap-4 max-sm:gap-2">
           <div class="min-w-0">
             <p class="text-sm">{tr('settings.fontSize')}</p>
             <p class="text-xs text-muted">{tr('settings.fontSizeHint')}</p>
           </div>
-          <div class="flex items-center gap-2">
+          <div class="flex min-w-0 max-w-full flex-wrap items-center justify-end gap-2 max-[480px]:gap-1">
             <button
               type="button"
               aria-label={tr('settings.decreaseFontSize')}
               disabled={$terminalFont.fontSize <= MIN_TERMINAL_FONT_SIZE}
-              class="grid h-7 w-7 place-items-center rounded-lg bg-surface-inset text-sm text-fg transition hover:bg-accent hover:text-accent-fg disabled:opacity-40"
+              class="grid h-7 w-7 place-items-center rounded-lg bg-surface-inset text-sm text-fg transition hover:bg-accent hover:text-accent-fg disabled:opacity-40 max-[480px]:h-6 max-[480px]:w-6"
               onclick={() => terminalFont.setFontSize($terminalFont.fontSize - 1)}
             >
               −
             </button>
-            <span class="w-12 text-center font-mono text-xs font-medium tabular-nums">
+            <span class="w-12 text-center font-mono text-xs font-medium tabular-nums max-[480px]:w-8 max-[320px]:w-6 max-[320px]:text-[9px]">
               {$terminalFont.fontSize} px
             </span>
             <button
               type="button"
               aria-label={tr('settings.increaseFontSize')}
               disabled={$terminalFont.fontSize >= MAX_TERMINAL_FONT_SIZE}
-              class="grid h-7 w-7 place-items-center rounded-lg bg-surface-inset text-sm text-fg transition hover:bg-accent hover:text-accent-fg disabled:opacity-40"
+              class="grid h-7 w-7 place-items-center rounded-lg bg-surface-inset text-sm text-fg transition hover:bg-accent hover:text-accent-fg disabled:opacity-40 max-[480px]:h-6 max-[480px]:w-6"
               onclick={() => terminalFont.setFontSize($terminalFont.fontSize + 1)}
             >
               +
@@ -646,9 +652,9 @@ async function saveGeneral() {
     </Surface>
 
     <!-- Privacy -->
-    <Surface class="p-5">
+    <Surface class="p-5 max-sm:p-3 max-[480px]:p-2 max-[320px]:p-1.5">
       <h2 class="mb-3 text-sm font-semibold">Privacy</h2>
-      <div class="flex items-center justify-between gap-4">
+      <div class="flex min-w-0 flex-wrap items-center justify-between gap-4 max-sm:gap-2">
         <div class="min-w-0">
           <p class="text-sm">Streamer mode</p>
           <p class="text-xs text-muted">
@@ -675,12 +681,12 @@ async function saveGeneral() {
     </Surface>
 
     <!-- Terminal copy & paste: PuTTY-style by default (stores/clipboard). -->
-    <Surface class="p-5">
-      <div class="mb-3 flex items-center justify-between gap-4">
+    <Surface class="p-5 max-sm:p-3 max-[480px]:p-2 max-[320px]:p-1.5">
+      <div class="mb-3 flex min-w-0 flex-wrap items-center justify-between gap-4 max-sm:gap-2">
         <h2 class="text-sm font-semibold">Copy &amp; paste</h2>
         <button
           type="button"
-          class="text-xs text-muted transition hover:text-fg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"
+          class="min-w-0 max-w-full text-left text-xs text-muted transition hover:text-fg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus max-[480px]:text-[10px]"
           onclick={() => clipboardPrefs.reset()}
         >
           Reset to PuTTY defaults
@@ -755,14 +761,14 @@ async function saveGeneral() {
     </Surface>
 
     <!-- Dashboard -->
-    <Surface class="p-5">
+    <Surface class="p-5 max-sm:p-3 max-[480px]:p-2 max-[320px]:p-1.5">
       <h2 class="mb-3 text-sm font-semibold">Dashboard</h2>
-      <div class="flex items-center justify-between gap-4">
+      <div class="flex min-w-0 flex-wrap items-center justify-between gap-4 max-sm:gap-2">
         <div>
           <p class="text-sm">Auto-refresh interval</p>
           <p class="text-xs text-muted">How often the dashboard forces a metric refresh.</p>
         </div>
-        <div class="flex flex-wrap justify-end gap-1 rounded-xl bg-surface-inset p-1">
+        <div class="flex min-w-0 max-w-full flex-wrap justify-end gap-1 rounded-xl bg-surface-inset p-1 max-[480px]:w-full max-[480px]:justify-start">
           {#each REFRESH_OPTIONS as secs (secs)}
             <button
               type="button"
@@ -775,12 +781,12 @@ async function saveGeneral() {
           {/each}
         </div>
       </div>
-      <div class="mt-4 flex items-center justify-between gap-4 border-t border-default pt-4">
+      <div class="mt-4 flex min-w-0 flex-wrap items-center justify-between gap-4 border-t border-default pt-4 max-sm:gap-2">
         <div>
           <p class="text-sm">Notification auto-dismiss</p>
           <p class="text-xs text-muted">How long status-bar notifications stay visible before clearing.</p>
         </div>
-        <div class="flex flex-wrap justify-end gap-1 rounded-xl bg-surface-inset p-1">
+        <div class="flex min-w-0 max-w-full flex-wrap justify-end gap-1 rounded-xl bg-surface-inset p-1 max-[480px]:w-full max-[480px]:justify-start">
           {#each NOTIFICATION_TIMEOUT_OPTIONS as ms (ms)}
             <button
               type="button"
@@ -796,7 +802,7 @@ async function saveGeneral() {
     </Surface>
 
     <!-- Confirmations (issue 141): ask before a tab close cuts off live work. -->
-    <Surface class="p-5">
+    <Surface class="p-5 max-sm:p-3 max-[480px]:p-2 max-[320px]:p-1.5">
       <h2 class="mb-3 text-sm font-semibold">Confirmations</h2>
       {#if $confirmationsStore}
         {@render traySwitch(
@@ -811,7 +817,7 @@ async function saveGeneral() {
 
     <!-- Metric thresholds (issue #53): global warning/critical levels applied to every
          metric percentage; per-host overrides in the host's own settings still win. -->
-    <Surface class="p-5">
+    <Surface class="p-5 max-sm:p-3 max-[480px]:p-2 max-[320px]:p-1.5">
       <h2 class="mb-3 text-sm font-semibold">Metric Thresholds</h2>
       {#if $thresholdsStore}
         <div class="flex flex-wrap items-end gap-4">
@@ -825,7 +831,7 @@ async function saveGeneral() {
                 max="99"
                 bind:value={warnPercent}
                 onchange={() => void saveThresholds()}
-                class="w-24 rounded-lg border border-default bg-surface px-3 py-2 text-sm"
+                class="w-24 min-w-0 max-w-full rounded-lg border border-default bg-surface px-3 py-2 text-sm max-[480px]:w-20 max-[320px]:w-16 max-[320px]:px-1.5"
               />
               <span class="text-sm text-muted">%</span>
             </div>
@@ -840,7 +846,7 @@ async function saveGeneral() {
                 max="99"
                 bind:value={critPercent}
                 onchange={() => void saveThresholds()}
-                class="w-24 rounded-lg border border-default bg-surface px-3 py-2 text-sm"
+                class="w-24 min-w-0 max-w-full rounded-lg border border-default bg-surface px-3 py-2 text-sm max-[480px]:w-20 max-[320px]:w-16 max-[320px]:px-1.5"
               />
               <span class="text-sm text-muted">%</span>
             </div>
@@ -859,7 +865,7 @@ async function saveGeneral() {
 
     <!-- Window: the tray keeps sessions and tunnels up with no window on screen. macOS
          has no minimize event to act on, and keeps minimized windows in the Dock. -->
-    <Surface class="p-5">
+    <Surface class="p-5 max-sm:p-3 max-[480px]:p-2 max-[320px]:p-1.5">
       <h2 class="mb-3 text-sm font-semibold">Window</h2>
       <div class="space-y-4">
         {#if !isMac}
@@ -904,7 +910,7 @@ async function saveGeneral() {
     </Surface>
 
     <!-- File Editing -->
-    <Surface class="p-5">
+    <Surface class="p-5 max-sm:p-3 max-[480px]:p-2 max-[320px]:p-1.5">
       <h2 class="mb-4 text-sm font-semibold">File Editing</h2>
 
       {#if $generalConfigStore}
@@ -920,7 +926,7 @@ async function saveGeneral() {
               onblur={saveGeneral}
               onkeydown={(e) => e.key === 'Enter' && saveGeneral()}
               placeholder="zed --wait"
-              class="w-full rounded-lg border border-default bg-surface px-3 py-2 font-mono text-sm"
+              class="w-full min-w-0 max-w-full rounded-lg border border-default bg-surface px-3 py-2 font-mono text-sm max-[320px]:px-1.5"
             />
 
             <p class="text-xs text-muted">
@@ -945,7 +951,7 @@ async function saveGeneral() {
                 max="1024"
                 bind:value={largeFileMb}
                 onchange={saveGeneral}
-                class="w-28 rounded-lg border border-default bg-surface px-3 py-2 text-sm"
+                class="w-28 min-w-0 max-w-full rounded-lg border border-default bg-surface px-3 py-2 text-sm max-[480px]:w-20 max-[320px]:w-16 max-[320px]:px-1.5"
               />
               <span class="text-sm text-muted">MB</span>
             </div>
@@ -995,13 +1001,13 @@ async function saveGeneral() {
          preview → confirm import flow. The sync key lives in this form field only
          for the duration of a call; with background sync armed (#99) the backend keeps it in
          session memory only — never written to disk (design doc §2). -->
-    <Surface class="p-5">
+    <Surface class="p-5 max-sm:p-3 max-[480px]:p-2 max-[320px]:p-1.5">
       <h2 class="mb-3 text-sm font-semibold">Cloud Sync</h2>
       {#if syncStatus === null}
         <p class="text-xs text-muted">Loading cloud-sync settings…</p>
       {:else}
         <div class="space-y-4">
-          <div class="flex items-center justify-between gap-4">
+          <div class="flex min-w-0 flex-wrap items-center justify-between gap-4 max-sm:gap-2">
             <div>
               <p class="text-sm">Enable cloud sync</p>
               <p class="text-xs text-muted">
@@ -1036,7 +1042,7 @@ async function saveGeneral() {
             <p class="mb-2 text-sm">Sync these entries</p>
             <div class="space-y-2">
               {#each entryToggles as entry (entry.id)}
-                <div class="flex items-center justify-between gap-4">
+                <div class="flex min-w-0 flex-wrap items-center justify-between gap-4 max-sm:gap-2">
                   <div>
                     <p class="text-sm">{entry.label}</p>
                     <p class="text-xs text-muted">{entry.hint}</p>
@@ -1076,7 +1082,7 @@ async function saveGeneral() {
                 bind:value={syncBackend}
                 disabled={syncBusy}
                 aria-label="Cloud-sync backend"
-                class="w-full rounded-lg border border-default bg-surface px-3 py-2 text-sm"
+                class="w-full rounded-lg border border-default bg-surface px-3 py-2 text-sm min-w-0 max-w-full max-[320px]:px-1.5"
                 onchange={() => void saveSyncPrefs()}
               >
                 <option value="local">Local directory (offline)</option>
@@ -1092,7 +1098,7 @@ async function saveGeneral() {
                 disabled={syncBusy || syncBackend !== 'webdav'}
                 onchange={() => void saveSyncPrefs()}
                 placeholder="https://dav.example.org/valkyrie"
-                class="w-full rounded-lg border border-default bg-surface px-3 py-2 text-sm disabled:opacity-50"
+                class="w-full rounded-lg border border-default bg-surface px-3 py-2 text-sm disabled:opacity-50 min-w-0 max-w-full max-[320px]:px-1.5"
               />
             </div>
             <div>
@@ -1104,7 +1110,7 @@ async function saveGeneral() {
                 disabled={syncBusy || syncBackend !== 'webdav'}
                 onchange={() => void saveSyncPrefs()}
                 placeholder="empty = anonymous"
-                class="w-full rounded-lg border border-default bg-surface px-3 py-2 text-sm disabled:opacity-50"
+                class="w-full rounded-lg border border-default bg-surface px-3 py-2 text-sm disabled:opacity-50 min-w-0 max-w-full max-[320px]:px-1.5"
               />
             </div>
           </div>
@@ -1121,7 +1127,7 @@ async function saveGeneral() {
                label must not promise durable scheduling (WorkManager deferred: needs a
                physical device to verify). -->
           <div class="border-t border-default pt-4">
-            <div class="flex items-center justify-between gap-4">
+            <div class="flex min-w-0 flex-wrap items-center justify-between gap-4 max-sm:gap-2">
               <div>
                 <p class="text-sm">Periodic sync</p>
                 <p class="text-xs text-muted">
@@ -1162,7 +1168,7 @@ async function saveGeneral() {
                   if (Number.isFinite(n)) bgIntervalMins = Math.min(10_080, Math.max(5, n));
                   void saveSyncPrefs();
                 }}
-                class="w-24 rounded-lg border border-default bg-surface px-3 py-2 text-sm disabled:opacity-50"
+                class="w-24 min-w-0 max-w-full rounded-lg border border-default bg-surface px-3 py-2 text-sm disabled:opacity-50 max-[480px]:w-16 max-[320px]:px-1.5"
               />
               <span class="text-xs text-muted">minutes (5–10080)</span>
             </div>
@@ -1184,7 +1190,7 @@ async function saveGeneral() {
                 autocomplete="off"
                 bind:value={syncKey}
                 placeholder="Entered per call — held in memory only"
-                class="w-full rounded-lg border border-default bg-surface px-3 py-2 text-sm"
+                class="w-full rounded-lg border border-default bg-surface px-3 py-2 text-sm min-w-0 max-w-full max-[320px]:px-1.5"
               />
               <p class="mt-1 text-xs text-muted">
                 Must be the same phrase on every device — blobs are sealed with it, so a different key on another
@@ -1194,7 +1200,7 @@ async function saveGeneral() {
             <div class="flex flex-wrap gap-2">
               <button
                 type="button"
-                class="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-strong px-4 py-1.5 text-sm text-fg transition hover:bg-accent hover:text-accent-fg disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"
+                class="inline-flex max-w-full shrink-0 items-center gap-1.5 rounded-full border border-strong px-4 py-1.5 text-sm text-fg transition hover:bg-accent hover:text-accent-fg disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus max-[480px]:px-2 max-[480px]:py-1 max-[480px]:text-xs max-[320px]:px-1.5 max-[320px]:gap-1"
                 disabled={syncBusy || !syncEnabled}
                 onclick={runSyncPreview}
               >
@@ -1202,7 +1208,7 @@ async function saveGeneral() {
               </button>
               <button
                 type="button"
-                class="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-strong px-4 py-1.5 text-sm text-fg transition hover:bg-accent hover:text-accent-fg disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"
+                class="inline-flex max-w-full shrink-0 items-center gap-1.5 rounded-full border border-strong px-4 py-1.5 text-sm text-fg transition hover:bg-accent hover:text-accent-fg disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus max-[480px]:px-2 max-[480px]:py-1 max-[480px]:text-xs max-[320px]:px-1.5 max-[320px]:gap-1"
                 disabled={syncBusy || !syncEnabled}
                 onclick={runSyncPush}
               >
@@ -1219,7 +1225,7 @@ async function saveGeneral() {
               {#if syncPreviewResult !== null}
                 <button
                   type="button"
-                  class="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-strong px-4 py-1.5 text-sm text-fg transition hover:bg-accent hover:text-accent-fg disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"
+                  class="inline-flex max-w-full shrink-0 items-center gap-1.5 rounded-full border border-strong px-4 py-1.5 text-sm text-fg transition hover:bg-accent hover:text-accent-fg disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus max-[480px]:px-2 max-[480px]:py-1 max-[480px]:text-xs max-[320px]:px-1.5 max-[320px]:gap-1"
                   disabled={syncBusy}
                   onclick={runSyncApply}
                 >
@@ -1339,11 +1345,11 @@ async function saveGeneral() {
           </div>
 
           <div class="space-y-3 border-t border-default pt-4">
-            <div class="flex items-center justify-between gap-2">
+            <div class="flex min-w-0 flex-wrap items-center justify-between gap-2 max-sm:gap-1">
               <h3 class="text-sm font-medium">Restore history</h3>
               <button
                 type="button"
-                class="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-strong px-4 py-1.5 text-sm text-fg transition hover:bg-accent hover:text-accent-fg disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"
+                class="inline-flex max-w-full shrink-0 items-center gap-1.5 rounded-full border border-strong px-4 py-1.5 text-sm text-fg transition hover:bg-accent hover:text-accent-fg disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus max-[480px]:px-2 max-[480px]:py-1 max-[480px]:text-xs max-[320px]:px-1.5 max-[320px]:gap-1"
                 disabled={syncBusy}
                 onclick={loadHistory}
               >
@@ -1362,7 +1368,7 @@ async function saveGeneral() {
                     <span class="text-xs text-muted">{generationCounts(gen)}</span>
                     <button
                       type="button"
-                      class="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-strong px-4 py-1.5 text-sm text-fg transition hover:bg-accent hover:text-accent-fg disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"
+                      class="inline-flex max-w-full shrink-0 items-center gap-1.5 rounded-full border border-strong px-4 py-1.5 text-sm text-fg transition hover:bg-accent hover:text-accent-fg disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus max-[480px]:px-2 max-[480px]:py-1 max-[480px]:text-xs max-[320px]:px-1.5 max-[320px]:gap-1"
                       disabled={syncBusy}
                       onclick={() => runHistoryPreview(gen.generationId)}
                     >
@@ -1398,7 +1404,7 @@ async function saveGeneral() {
                 <div class="flex flex-wrap gap-2">
                   <button
                     type="button"
-                    class="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-strong px-4 py-1.5 text-sm text-fg transition hover:bg-accent hover:text-accent-fg disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"
+                    class="inline-flex max-w-full shrink-0 items-center gap-1.5 rounded-full border border-strong px-4 py-1.5 text-sm text-fg transition hover:bg-accent hover:text-accent-fg disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus max-[480px]:px-2 max-[480px]:py-1 max-[480px]:text-xs max-[320px]:px-1.5 max-[320px]:gap-1"
                     disabled={syncBusy || !restoreConfirmed}
                     onclick={runHistoryApply}
                   >
@@ -1406,7 +1412,7 @@ async function saveGeneral() {
                   </button>
                   <button
                     type="button"
-                    class="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-strong px-4 py-1.5 text-sm text-fg transition hover:bg-accent hover:text-accent-fg disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"
+                    class="inline-flex max-w-full shrink-0 items-center gap-1.5 rounded-full border border-strong px-4 py-1.5 text-sm text-fg transition hover:bg-accent hover:text-accent-fg disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus max-[480px]:px-2 max-[480px]:py-1 max-[480px]:text-xs max-[320px]:px-1.5 max-[320px]:gap-1"
                     onclick={cancelHistoryPreview}
                   >
                     Cancel
@@ -1426,10 +1432,10 @@ async function saveGeneral() {
     </Surface>
 
     <!-- Updates -->
-    <Surface class="p-5">
+    <Surface class="p-5 max-sm:p-3 max-[480px]:p-2 max-[320px]:p-1.5">
       <h2 class="mb-3 text-sm font-semibold">Updates</h2>
       <div class="space-y-4">
-        <div class="flex items-center justify-between gap-4">
+        <div class="flex min-w-0 flex-wrap items-center justify-between gap-4 max-sm:gap-2">
           <div>
             <p class="text-sm">Check for updates on startup</p>
             <p class="text-xs text-muted">Look for a newer release when the app launches.</p>
@@ -1453,7 +1459,7 @@ async function saveGeneral() {
           </button>
         </div>
 
-        <div class="flex items-center justify-between gap-4 border-t border-default pt-4">
+        <div class="flex min-w-0 flex-wrap items-center justify-between gap-4 border-t border-default pt-4 max-sm:gap-2">
           <div class="min-w-0">
             <p class="text-sm">Manual check</p>
             <p class="text-xs text-muted">
@@ -1467,7 +1473,7 @@ async function saveGeneral() {
           </div>
           <button
             type="button"
-            class="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-strong px-4 py-1.5 text-sm text-fg transition hover:bg-accent hover:text-accent-fg disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"
+            class="inline-flex max-w-full shrink-0 items-center gap-1.5 rounded-full border border-strong px-4 py-1.5 text-sm text-fg transition hover:bg-accent hover:text-accent-fg disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus max-[480px]:px-2 max-[480px]:py-1 max-[480px]:text-xs max-[320px]:px-1.5 max-[320px]:gap-1"
             disabled={check.kind === 'checking'}
             onclick={checkNow}
           >
@@ -1480,9 +1486,9 @@ async function saveGeneral() {
 
     <!-- About: selectable, so the version can be pasted into a bug report -->
     {#if version}
-      <Surface class="p-5">
+      <Surface class="p-5 max-sm:p-3 max-[480px]:p-2 max-[320px]:p-1.5">
         <h2 class="mb-3 text-sm font-semibold">About</h2>
-        <div class="flex items-center justify-between gap-4">
+        <div class="flex min-w-0 flex-wrap items-center justify-between gap-4 max-sm:gap-2">
           <p class="text-sm">Version</p>
           <p class="select-text text-sm tabular-nums text-muted">{version}</p>
         </div>
@@ -1498,7 +1504,7 @@ async function saveGeneral() {
   enabled: boolean,
   toggle: () => void
 )}
-  <div class="flex items-center justify-between gap-4">
+  <div class="flex min-w-0 flex-wrap items-center justify-between gap-4 max-sm:gap-2">
     <div class="min-w-0">
       <p class="text-sm">{label}</p>
       <p class="text-xs text-muted">{hint}</p>

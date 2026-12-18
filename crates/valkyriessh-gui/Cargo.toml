@@ -24,6 +24,13 @@ name = "valkyriessh_gui"
 path = "src/lib.rs"
 crate-type = ["rlib", "staticlib", "cdylib"]
 
+[features]
+# Tauri CLI enables this for production builds; plain cargo release builds must pass
+# `--features custom-protocol`. Without it Tauri assumes dev mode and loads build.devUrl
+# (http://localhost:5173) instead of embedding ui/build, producing a binary that fails
+# with "Connection refused" unless the Vite dev server is running.
+custom-protocol = ["tauri/custom-protocol"]
+
 [build-dependencies]
 tauri-build = { version = "2", features = [] }
 

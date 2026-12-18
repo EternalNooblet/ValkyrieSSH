@@ -48,17 +48,17 @@
 {#if $snippetRun && !$snippetRun.dismissed}
   {@const run = $snippetRun}
   <Modal label="Snippet results" onClose={clearRun}>
-    <header class="border-b border-default px-5 py-3.5">
+    <header class="border-b border-default px-5 py-3.5 max-sm:px-2 max-sm:py-2">
       <h2 class="truncate text-sm font-semibold">Results — “{run.snippetName}”</h2>
     </header>
 
-    <div class="min-h-0 flex-1 space-y-3 overflow-y-auto px-5 py-4">
+    <div class="min-h-0 flex-1 space-y-3 overflow-y-auto px-5 py-4 max-sm:space-y-2 max-sm:px-2 max-sm:py-2 max-[320px]:px-1.5">
       {#each run.entries as entry (entry.hostName)}
         <div class="rounded-lg border border-default">
-          <div class="flex items-center gap-2.5 border-b border-default px-3 py-2">
+          <div class="flex min-w-0 flex-wrap items-center gap-2.5 border-b border-default px-3 py-2 max-sm:gap-2 max-sm:px-2 max-sm:py-1.5">
             <StatusDot status={dot(entry)} label="{entry.hostName} {runState(entry)}" />
-            <span class="min-w-0 flex-1 truncate text-sm font-medium">{entry.hostName}</span>
-            <span class="shrink-0 text-[11px] uppercase tracking-wider text-faint">{runState(entry)}</span>
+            <span class="min-w-0 flex-1 truncate text-sm font-medium" title={entry.hostName}>{entry.hostName}</span>
+            <span class="shrink-0 text-[11px] uppercase tracking-wider text-faint max-[320px]:hidden">{runState(entry)}</span>
           </div>
           {#if entry.pending}
             <!-- Live view: whatever completed so far. The final result replaces this
@@ -83,7 +83,7 @@
       {/each}
     </div>
 
-    <footer class="flex justify-end border-t border-default px-5 py-3">
+    <footer class="flex flex-wrap justify-end gap-2 border-t border-default px-5 py-3 max-sm:px-2 max-sm:py-2 max-[320px]:px-1.5">
       {#if run.streaming && run.runId != null}
         <Button variant="secondary" onclick={() => stop(run)} disabled={stopping || !run.entries.some((e) => e.pending)}>
           {stopping ? 'Stopping…' : 'Stop'}

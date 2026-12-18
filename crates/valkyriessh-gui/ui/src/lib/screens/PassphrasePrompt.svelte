@@ -76,37 +76,37 @@
   <Modal label="Unlock SSH key" onClose={cancel}>
     <form
       bind:this={form}
-      class="space-y-4 px-5 py-4"
+      class="min-w-0 space-y-4 break-words px-5 py-4 max-sm:space-y-3 max-sm:px-2 max-sm:py-2 max-[320px]:px-1.5"
       onsubmit={(e) => {
         e.preventDefault();
         void submit();
       }}
     >
       <div class="space-y-1">
-        <div class="flex items-center gap-2.5">
-          <Icon name="key" size={16} />
+        <div class="flex min-w-0 items-center gap-2.5 max-sm:gap-2">
+          <span class="shrink-0"><Icon name="key" size={16} /></span>
           <h2 class="min-w-0 truncate text-sm font-semibold">Unlock SSH key — {prompt.hostName}</h2>
         </div>
         <p class="break-all font-mono text-xs text-muted">{prompt.keyPath}</p>
       </div>
-      <label class="block space-y-1 text-xs font-medium text-muted">
+      <label class="block min-w-0 space-y-1 text-xs font-medium text-muted">
         <span>Passphrase</span>
         <input
           type="password"
           bind:this={input}
           bind:value={passphrase}
-          class={field}
+          class="w-full min-w-0 rounded-lg bg-surface-inset px-3 py-2 text-sm text-fg outline-none focus-visible:ring-2 focus-visible:ring-focus placeholder:text-faint max-[480px]:px-2 max-[480px]:py-1.5"
           autocomplete="off"
         />
       </label>
-      <p class="text-xs text-faint">
+      <p class="break-words text-xs text-faint">
         Kept in memory until you quit ValkyrieSSH, never written to disk. A terminal or file
         session that stopped on this key has to be opened again.
       </p>
       {#if error}
-        <p class="text-xs text-status-crit">{$maskText(error)}</p>
+        <p class="break-words text-xs text-status-crit">{$maskText(error)}</p>
       {/if}
-      <div class="flex justify-end gap-2">
+      <div class="flex flex-wrap justify-end gap-2 max-[480px]:gap-1">
         <Button variant="ghost" type="button" onclick={cancel}>Cancel</Button>
         <Button variant="primary" type="submit" disabled={submitting || !passphrase}>
           {submitting ? 'Unlocking…' : 'Unlock'}

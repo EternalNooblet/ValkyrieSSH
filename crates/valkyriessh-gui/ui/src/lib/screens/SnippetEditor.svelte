@@ -84,7 +84,7 @@
         ></textarea>
       </label>
 
-      <div class="grid grid-cols-2 gap-3">
+      <div class="grid grid-cols-2 gap-3 max-[480px]:grid-cols-1 max-[480px]:gap-2">
         <label class={label}>
           <span>Scope</span>
           <Select bind:value={fields.scope} class={field}>
@@ -118,7 +118,7 @@
       {/if}
     </div>
 
-    <footer class="flex justify-end gap-2 border-t border-default px-5 py-3">
+    <footer class="flex flex-wrap justify-end gap-2 border-t border-default px-5 py-3 max-sm:px-2 max-[320px]:px-1.5">
       <Button variant="ghost" onclick={onCancel}>Cancel</Button>
       <Button variant="primary" type="submit" disabled={saving}>
         {mode === 'add' ? 'Add snippet' : 'Save'}

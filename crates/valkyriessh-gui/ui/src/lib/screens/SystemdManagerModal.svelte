@@ -106,10 +106,10 @@
 </script>
 
 <Modal label="systemd services on {hostName}" {onClose}>
-  <div class="w-full max-w-2xl space-y-4 px-5 py-4">
-    <div class="flex flex-wrap items-center justify-between gap-2 border-b border-default pb-3">
-      <div>
-        <h2 class="text-sm font-semibold text-fg">systemd Services — {hostName}</h2>
+  <div class="w-full min-w-0 max-w-2xl space-y-4 px-5 py-4 max-sm:space-y-3 max-sm:px-2 max-sm:py-2 max-[320px]:px-1.5">
+    <div class="flex min-w-0 flex-wrap items-center justify-between gap-2 border-b border-default pb-3 max-sm:gap-1 max-sm:pb-2">
+      <div class="min-w-0 break-words">
+        <h2 class="break-words text-sm font-semibold text-fg">systemd Services — {hostName}</h2>
         <p class="text-xs text-muted">
           {#if loading}
             Querying systemd…
@@ -120,19 +120,19 @@
           {/if}
         </p>
       </div>
-      <div class="flex items-center gap-2">
+      <div class="flex min-w-0 max-w-full flex-wrap items-center gap-2 max-[480px]:gap-1">
         <Button variant="ghost" onclick={() => void refresh()} disabled={loading}>Refresh</Button>
         <Button variant="primary" onclick={onClose}>Done</Button>
       </div>
     </div>
 
     {#if error}
-      <div role="alert" class="rounded-lg border border-status-crit/40 bg-status-crit/10 px-3 py-2 text-xs text-status-crit">
+      <div role="alert" class="break-words rounded-lg border border-status-crit/40 bg-status-crit/10 px-3 py-2 text-xs text-status-crit max-sm:px-2">
         {error}
       </div>
     {/if}
     {#if feedback}
-      <div role="status" class="rounded-lg border border-status-ok/40 bg-status-ok/10 px-3 py-2 text-xs text-status-ok">
+      <div role="status" class="break-words rounded-lg border border-status-ok/40 bg-status-ok/10 px-3 py-2 text-xs text-status-ok max-sm:px-2">
         {feedback}
       </div>
     {/if}
@@ -142,15 +142,15 @@
         This host does not appear to run <span class="font-mono">systemd</span> (missing <span class="font-mono">/run/systemd/system</span> or <span class="font-mono">systemctl</span>).
       </div>
     {:else if !loading}
-      <div class="flex flex-wrap items-center justify-between gap-2">
-        <label class="flex cursor-pointer items-center gap-2 text-xs text-fg">
-          <input type="checkbox" bind:checked={failedOnly} />
-          <span>Failed services only</span>
+      <div class="flex min-w-0 flex-wrap items-center justify-between gap-2 max-[480px]:gap-1">
+        <label class="flex min-w-0 cursor-pointer items-start gap-2 text-xs text-fg">
+          <input class="shrink-0" type="checkbox" bind:checked={failedOnly} />
+          <span class="min-w-0 break-words">Failed services only</span>
         </label>
         <input
           bind:value={query}
           placeholder="Search services…"
-          class="w-56 rounded-lg bg-surface-inset px-2.5 py-1 text-xs text-fg outline-none placeholder:text-faint"
+          class="w-56 min-w-0 max-w-full rounded-lg bg-surface-inset px-2.5 py-1 text-xs text-fg outline-none placeholder:text-faint max-sm:w-full max-[320px]:px-1.5"
         />
       </div>
 
@@ -161,7 +161,7 @@
           <span class="text-fg">
             Confirm <strong class="uppercase">{act}</strong> unit <span class="font-mono">{u.name}</span>?
           </span>
-          <div class="flex gap-1.5">
+          <div class="flex min-w-0 max-w-full flex-wrap gap-1.5 max-[480px]:gap-1">
             <Button variant="ghost" onclick={() => (confirmAction = null)}>Cancel</Button>
             <Button variant="primary" onclick={() => void runAction(u, act)}>Confirm {act}</Button>
           </div>
@@ -173,32 +173,32 @@
           No systemd services match this filter.
         </p>
       {:else}
-        <ul class="max-h-64 space-y-1.5 overflow-y-auto">
+        <ul class="max-h-64 space-y-1.5 overflow-y-auto max-sm:max-h-40">
           {#each filtered as u (u.name)}
-            <li class="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-default bg-surface-raised/60 px-3 py-2 text-xs">
-              <div class="min-w-0 flex-1">
-                <div class="flex items-center gap-2">
+            <li class="flex min-w-0 flex-wrap items-center justify-between gap-2 rounded-lg border border-default bg-surface-raised/60 px-3 py-2 text-xs max-sm:gap-1.5 max-sm:px-2 max-sm:py-1.5 max-[320px]:px-1.5">
+              <div class="min-w-0 flex-1 max-[480px]:basis-full">
+                <div class="flex min-w-0 flex-wrap items-center gap-2 max-[480px]:gap-1">
                   <span
                     class="h-2 w-2 shrink-0 rounded-full"
                     class:bg-status-ok={u.activeState === 'active'}
                     class:bg-status-crit={u.activeState === 'failed'}
                     class:bg-status-off={u.activeState !== 'active' && u.activeState !== 'failed'}
                   ></span>
-                  <span class="truncate font-mono font-semibold text-fg">{u.name}</span>
-                  <span class="shrink-0 rounded bg-surface-inset px-1.5 py-0.5 text-[10px] text-muted">
+                  <span class="min-w-0 truncate font-mono font-semibold text-fg" title={u.name}>{u.name}</span>
+                  <span class="max-w-full shrink-0 whitespace-normal rounded bg-surface-inset px-1.5 py-0.5 text-[10px] text-muted">
                     {u.activeState}/{u.subState}
                   </span>
                 </div>
                 {#if u.description}
-                  <div class="mt-0.5 truncate text-[11px] text-faint">{u.description}</div>
+                  <div class="mt-0.5 truncate text-[11px] text-faint" title={u.description}>{u.description}</div>
                 {/if}
               </div>
-              <div class="flex shrink-0 items-center gap-1">
+              <div class="flex max-w-full flex-wrap items-center gap-1 max-[480px]:w-full max-[480px]:justify-end max-[480px]:gap-0.5">
                 {#if u.activeState !== 'active'}
                   <button
                     type="button"
                     disabled={busyUnit === u.name}
-                    class="rounded bg-surface-inset px-2 py-1 text-[11px] text-fg hover:bg-accent hover:text-accent-fg disabled:opacity-40"
+                    class="rounded bg-surface-inset px-2 py-1 text-[11px] text-fg hover:bg-accent hover:text-accent-fg disabled:opacity-40 max-[480px]:px-1.5 max-[480px]:py-0.5 max-[320px]:px-1 max-[320px]:text-[10px]"
                     onclick={() => void runAction(u, 'start')}
                   >
                     Start
@@ -207,7 +207,7 @@
                   <button
                     type="button"
                     disabled={busyUnit === u.name}
-                    class="rounded bg-surface-inset px-2 py-1 text-[11px] text-fg hover:bg-status-warn hover:text-surface disabled:opacity-40"
+                    class="rounded bg-surface-inset px-2 py-1 text-[11px] text-fg hover:bg-status-warn hover:text-surface disabled:opacity-40 max-[480px]:px-1.5 max-[480px]:py-0.5 max-[320px]:px-1 max-[320px]:text-[10px]"
                     onclick={() => (confirmAction = { unit: u, action: 'stop' })}
                   >
                     Stop
@@ -215,7 +215,7 @@
                   <button
                     type="button"
                     disabled={busyUnit === u.name}
-                    class="rounded bg-surface-inset px-2 py-1 text-[11px] text-fg hover:bg-accent hover:text-accent-fg disabled:opacity-40"
+                    class="rounded bg-surface-inset px-2 py-1 text-[11px] text-fg hover:bg-accent hover:text-accent-fg disabled:opacity-40 max-[480px]:px-1.5 max-[480px]:py-0.5 max-[320px]:px-1 max-[320px]:text-[10px]"
                     onclick={() => (confirmAction = { unit: u, action: 'restart' })}
                   >
                     Restart
@@ -223,7 +223,7 @@
                 {/if}
                 <button
                   type="button"
-                  class="rounded border border-default px-2 py-1 text-[11px] text-muted hover:text-fg"
+                  class="rounded border border-default px-2 py-1 text-[11px] text-muted hover:text-fg max-[480px]:px-1.5 max-[480px]:py-0.5 max-[320px]:px-1 max-[320px]:text-[10px]"
                   onclick={() => void openJournal(u)}
                 >
                   Journal
@@ -236,10 +236,10 @@
 
       {#if journalUnit}
         <div class="space-y-2 rounded-lg border border-default bg-surface-inset p-3">
-          <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
-            <span class="font-medium text-fg">Journal — {journalUnit.name} (last 200 lines)</span>
-            <div class="flex flex-wrap items-center gap-1.5">
-              <div class="flex items-center gap-1">
+          <div class="flex min-w-0 flex-wrap items-center justify-between gap-2 text-xs max-[480px]:gap-1">
+            <span class="min-w-0 break-words font-medium text-fg">Journal — {journalUnit.name} (last 200 lines)</span>
+            <div class="flex min-w-0 max-w-full flex-wrap items-center gap-1.5 max-[480px]:w-full max-[480px]:gap-1">
+              <div class="flex min-w-0 max-w-full flex-wrap items-center gap-1">
                 {#each [['', 'All'], ['err', 'Err+'], ['warning', 'Warn+']] as const as [val, lbl] (val)}
                   <button
                     type="button"
@@ -258,25 +258,25 @@
               <input
                 bind:value={journalQuery}
                 placeholder="Search journal…"
-                class="w-32 rounded bg-surface px-2 py-0.5 text-xs text-fg outline-none placeholder:text-faint"
+                class="w-32 min-w-0 max-w-full rounded bg-surface px-2 py-0.5 text-xs text-fg outline-none placeholder:text-faint max-[480px]:w-full max-[480px]:basis-full max-[320px]:px-1"
               />
               <button
                 type="button"
-                class="rounded bg-surface px-2 py-0.5 text-[11px] text-muted hover:text-fg"
+                class="rounded bg-surface px-2 py-0.5 text-[11px] text-muted hover:text-fg max-[320px]:px-1.5 max-[320px]:text-[10px]"
                 onclick={() => journalUnit && void openJournal(journalUnit)}
               >
                 Refresh
               </button>
               <button
                 type="button"
-                class="rounded bg-surface px-2 py-0.5 text-[11px] text-muted hover:text-fg"
+                class="rounded bg-surface px-2 py-0.5 text-[11px] text-muted hover:text-fg max-[320px]:px-1.5 max-[320px]:text-[10px]"
                 onclick={() => (journalUnit = null)}
               >
                 Close
               </button>
             </div>
           </div>
-          <pre class="max-h-48 overflow-auto whitespace-pre-wrap break-all rounded bg-surface p-2 font-mono text-[11px] text-fg">{journalLoading ? 'Loading journal…' : filteredJournal || '(no journal entries)'}</pre>
+          <pre class="max-h-48 overflow-auto whitespace-pre-wrap break-all rounded bg-surface p-2 font-mono text-[11px] text-fg max-sm:max-h-32 max-[320px]:p-1">{journalLoading ? 'Loading journal…' : filteredJournal || '(no journal entries)'}</pre>
         </div>
       {/if}
     {/if}

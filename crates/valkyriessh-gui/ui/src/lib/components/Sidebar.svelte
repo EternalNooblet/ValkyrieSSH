@@ -77,10 +77,17 @@
 </script>
 
 <aside
-  class="col-start-1 row-start-1 flex h-full flex-col overflow-hidden border-r border-default bg-surface pt-[var(--titlebar-h)]"
+  class="app-sidebar col-start-1 row-start-1 flex h-full min-w-0 flex-col overflow-hidden border-r border-default bg-surface pt-[var(--titlebar-h)]"
+  class:is-collapsed={$sidebarCollapsed}
 >
+  <!-- Flex partition: header + footer are shrink-0, the nav takes the remaining
+       height and scrolls. Short-window rules in app.css compact the chrome and
+       fold the sessions list into the nav scroll once height is scarce, so the
+       five entry points and the four footer buttons can never overlap. -->
   <header
-    class="flex items-center gap-2.5 px-3 py-4 max-sm:pt-10 {$sidebarCollapsed ? 'justify-center' : ''}"
+    class="sidebar-header flex shrink-0 items-center gap-2.5 px-3 py-4 max-sm:pt-10 {$sidebarCollapsed
+      ? 'justify-center'
+      : ''}"
   >
     {#if !$sidebarCollapsed}
       <Logo size={28} />
@@ -96,9 +103,12 @@
     </Button>
   </header>
 
-  <!-- Entry points stay pinned; only the sessions list scrolls (tech-gui.md §2). -->
-  <nav class="flex min-h-0 flex-1 flex-col px-2 py-2">
-    <ul class="shrink-0 space-y-1">
+  <div class="sidebar-body flex min-h-0 flex-1 flex-col overflow-hidden overscroll-contain">
+    <!-- Entry points stay pinned; only the sessions list scrolls (tech-gui.md §2).
+         Below the short-height breakpoints in app.css the body becomes the single
+         scroll container (nav + footer), so every control stays reachable. -->
+    <nav class="sidebar-nav flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain px-2 py-2">
+    <ul class="sidebar-entries shrink-0 space-y-1">
       {#each selectors as sel (sel.kind)}
         <li>
           <button
@@ -131,7 +141,9 @@
     </ul>
 
     {#if $sessions.length > 0}
-      <ul class="mt-2 min-h-0 flex-1 space-y-1 overflow-y-auto border-t border-default pt-2">
+      <ul
+        class="sidebar-sessions mt-2 min-h-0 flex-1 space-y-1 overflow-y-auto border-t border-default pt-2"
+      >
         {#each $sessions as s (s.id)}
           {@const active = $activeEntity.kind === 'session' && $activeEntity.id === s.id}
           <li>
@@ -180,9 +192,9 @@
   </nav>
 
   <footer
-    class="border-t border-default px-2 py-3 {$sidebarCollapsed
-      ? 'flex flex-col items-center gap-1'
-      : 'flex items-center gap-1'}"
+    class="sidebar-footer flex shrink-0 border-t border-default px-2 py-3 {$sidebarCollapsed
+      ? 'flex-col items-center gap-1'
+      : 'items-center gap-1'}"
   >
     <Button variant="icon" title={tr('footer.commandPalette')} onclick={() => palette.open()}>
       <Icon name="command" />
@@ -215,4 +227,5 @@
       <Icon name="settings" />
     </button>
   </footer>
+  </div>
 </aside>
