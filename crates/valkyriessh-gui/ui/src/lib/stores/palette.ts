@@ -117,7 +117,11 @@ function createPalette() {
 
   return {
     subscribe,
-    /** ⌘K navigator: jump to an open session or open a host. */
+    /** ⌘K navigator: jump to an open session or open a host. Stays reachable while a
+     *  modal dialog is open — e2e/sftp.spec.ts pins this as the accessible way to
+     *  switch entity from behind a modal scrim (a modal owns Escape but not ⌘K). The
+     *  overlay paints above every dialog via its z-index layer in CommandPalette, so
+     *  nothing is stranded behind the scrim (#199 reconciliation). */
     open(): void {
       settle(null);
       set({ open: true, mode: 'navigate' });

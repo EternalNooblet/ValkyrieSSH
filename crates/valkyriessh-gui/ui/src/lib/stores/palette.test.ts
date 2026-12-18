@@ -3,6 +3,7 @@ import { get } from 'svelte/store';
 import type { ConnectionStatusDto, HostDto } from '#lib/bindings';
 import type { Session } from './sessions';
 import { palette, paletteItems, paletteSignature, nextIndex, hostStatusDot } from './palette';
+import { dialogs } from './dialogs';
 
 function host(name: string, extra: Partial<HostDto> = {}): HostDto {
   return {
@@ -171,5 +172,25 @@ describe('palette store — modes & picker resolution', () => {
     palette.open();
     await expect(pending).resolves.toBeNull();
     expect(get(palette)).toEqual({ open: true, mode: 'navigate' });
+  });
+});
+
+describe('palette store — reachable over modal dialogs (#199 reconciliation)', () => {
+  beforeEach(() => {
+    dialogs.set([]);
+    palette.close();
+  });
+
+  it('open() shows the navigator with no dialog on top', () => {
+    palette.open();
+    expect(get(palette).open).toBe(true);
+  });
+
+  // ⌘K over an open modal is the accessible way to switch entity from behind a
+  // scrim (e2e/sftp.spec.ts): the dialog owns Escape, not the navigator chord.
+  it('open() stays reachable while a modal dialog is open', () => {
+    dialogs.set([Symbol('dialog')]);
+    palette.open();
+    expect(get(palette).open).toBe(true);
   });
 });
