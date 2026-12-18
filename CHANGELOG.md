@@ -7,7 +7,9 @@ Versions follow [Semantic Versioning](https://semver.org/).
 
 ---
 
-## Unreleased
+## 2.8.2 (2026-12-18)
+
+_Carries the platform-aware cloud-sync import fix reported from a Windows→Garuda setup (#183): it applies to every platform — desktop via the shared Tauri commands and Android via the JNI trampoline into the same core. Reported symptom: after syncing, only manually added hosts appeared._
 
 ### Fixed
 - **Cloud-sync import is platform-aware** — hosts that originated from another machine's `~/.ssh/config` now sync too (they previously stayed behind on their source machine), arriving as ordinary app-managed records; SSH key paths recorded for a foreign OS (`C:\Users\...\.ssh\...`, WSL `/mnt/...` mounts) are rewritten to `~/.ssh/<file>` on import when they don't resolve locally, so a Windows→Linux import no longer reports keys or configs as missing (#183).

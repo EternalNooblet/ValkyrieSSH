@@ -11,7 +11,7 @@
 %global crate valkyriessh-gui
 
 Name:           valkyriessh
-Version:        2.8.1
+Version:        2.8.2
 Release:        1%{?dist}
 Summary:        Native desktop GUI for the ValkyrieSSH SSH dashboard, terminal and SFTP
 
@@ -103,6 +103,9 @@ EOF
 %{_datadir}/applications/valkyriessh.desktop
 
 %changelog
+* Fri Dec 18 2026 ValkyrieSSH Maintainers <maint@localhost> - 2.8.2-1
+- Release v2.8.2: platform-aware cloud-sync import — config-sourced hosts sync on all
+  platforms, foreign key paths remapped to local locations on arrival (#183).
 * Fri Dec 18 2026 ValkyrieSSH Maintainers <maint@localhost> - 2.8.1-1
 - Release v2.8.1: small-window desktop layout; e2e, packaging and Windows test-portability fixes.
 * Fri Dec 18 2026 ValkyrieSSH Maintainers <maint@localhost> - 2.8.0-1

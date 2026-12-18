@@ -19,7 +19,7 @@
         pkgs = import nixpkgs { inherit system; };
 
         # Keep in sync with the workspace Cargo.toml version / latest git tag.
-        version = "2.8.1";
+        version = "2.8.2";
 
         # Source tree without VCS/build artifacts so the cargo hash stays stable.
         src = builtins.path {
