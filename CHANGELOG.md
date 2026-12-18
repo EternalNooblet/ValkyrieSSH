@@ -11,6 +11,20 @@ Versions follow [Semantic Versioning](https://semver.org/).
 
 ---
 
+## 2.8.1 (2026-12-18)
+
+_The first published release of the 2.8.x line: v2.8.0 was tagged, but its release pipeline failed four times on the Chromium e2e leg and never published. The e2e fix below is what unblocked it._
+
+### Added
+- **Small-window support** — the desktop GUI is now usable at much smaller window sizes, down to a new 100×100 Tauri minimum (from 880×560). At normal desktop sizes nothing changes; below the width/height breakpoints the chrome compacts, controls wrap or collapse to icons, dialogs fit and scroll internally, and the sidebar stays fully reachable. Phone-first / mobile layout behavior is preserved (#176).
+
+### Fixed
+- **e2e suite greened for release** — phone-only specs are scoped to the mobile projects so the desktop Chromium job no longer runs them at a desktop viewport (the exact failure that blocked v2.8.0), and a malformed or partial `set_tray_behavior` reply is guarded instead of crashing the Settings heading render (#177).
+- **Packaged GUI loads its embedded frontend** — `packaging/fedora/valkyriessh.spec` and `packaging/flake.nix` now build `valkyriessh-gui` with `tauri/custom-protocol`, so packaged apps load the bundled `ui/build` assets instead of trying to reach a dev server on `localhost:5173`; version references in the spec, flake, and packaging README are synced to the workspace version (#178).
+- **Windows test portability** — `select.test.ts` normalizes backslash paths before its component-path check, and the SFTP symlink-unlink test skips gracefully on Windows machines without the privileges it needs (OS error 1314) instead of failing every local `vitest run` (#179).
+
+---
+
 ## 2.8.0 (2026-12-18)
 
 ### Added

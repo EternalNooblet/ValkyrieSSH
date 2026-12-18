@@ -11,7 +11,7 @@
 %global crate valkyriessh-gui
 
 Name:           valkyriessh
-Version:        2.8.0
+Version:        2.8.1
 Release:        1%{?dist}
 Summary:        Native desktop GUI for the ValkyrieSSH SSH dashboard, terminal and SFTP
 
@@ -103,6 +103,8 @@ EOF
 %{_datadir}/applications/valkyriessh.desktop
 
 %changelog
+* Fri Dec 18 2026 ValkyrieSSH Maintainers <maint@localhost> - 2.8.1-1
+- Release v2.8.1: small-window desktop layout; e2e, packaging and Windows test-portability fixes.
 * Fri Dec 18 2026 ValkyrieSSH Maintainers <maint@localhost> - 2.8.0-1
 - Release v2.8.0. Build the GUI with tauri/custom-protocol so the RPM embeds the
   frontend instead of loading the dev server URL.
