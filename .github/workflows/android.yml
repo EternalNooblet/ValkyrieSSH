@@ -177,11 +177,17 @@ jobs:
       # a silent no-op would ship an APK where the Keystore vault layer can never initialize.
       - name: Wire nativeInit into scaffold MainActivity (§3.1 injection point)
         run: |
-          MA=crates/valkyruessh-gui/gen/android/app/src/main/java/dev/valkyruessh/MainActivity.kt
-          test -f "$MA" || { echo "scaffold MainActivity.kt missing at $MA"; exit 1; }
+          # The scaffold's package root comes from tauri.conf.json's identifier
+          # (com.mwbreur.valkyriessh), which is NOT the bridge's own
+          # dev.valkyruessh.mobile package — locate the file instead of
+          # hardcoding either (a hardcoded wrong path failed the first real
+          # run of this step on main, 039e731).
+          MA=$(find crates/valkyriessh-gui/gen/android -name MainActivity.kt -print -quit)
+          test -n "$MA" || { echo "no MainActivity.kt under gen/android — scaffold init failed?"; exit 1; }
           grep -qF 'super.onCreate(savedInstanceState)' "$MA" || { echo "MainActivity.onCreate anchor not found in scaffold"; exit 1; }
           if ! grep -qF 'KeystoreBridge.nativeInit' "$MA"; then
-            sed -i '/super\.onCreate(savedInstanceState)/a\        dev.valkyruessh.mobile.KeystoreBridge.nativeInit(applicationContext)' "$MA"
+            # 4-space indent matches the tauri-cli template body style.
+            sed -i '/super\.onCreate(savedInstanceState)/a\    dev.valkyruessh.mobile.KeystoreBridge.nativeInit(applicationContext)' "$MA"
           fi
           grep -qF 'KeystoreBridge.nativeInit' "$MA" || { echo "nativeInit wiring failed"; exit 1; }
 
