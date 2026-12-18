@@ -279,6 +279,10 @@ jobs:
           fi
           cargo tauri android build $REL --target aarch64
           find gen/android/app/build/outputs -name '*.apk' -exec ls -la {} \;
+          echo "=== launcher icon resources in scaffold ==="
+          for d in gen/android/app/res gen/android/app/src/main/res; do
+            [ -d "$d" ] && find "$d" -name 'ic_launcher*' -exec ls -la {} \;
+          done | head -40
 
       # Ship it under a human name: Valkyriessh(<workspace version>).apk — the
       # version comes from Cargo.toml so every bump renames automatically.

@@ -147,7 +147,7 @@
 
 {#if $palette.open}
   <div
-    class="fixed inset-0 z-50 flex items-start justify-center px-4 pt-[14vh] max-sm:px-1 max-sm:pt-1 max-[480px]:px-0.5 max-[480px]:pt-0.5"
+    class="fixed inset-0 z-50 flex items-start justify-center px-4 pt-[14vh] max-sm:px-1 max-sm:pt-[calc(env(safe-area-inset-top)+0.25rem)] max-[480px]:px-0.5 max-[480px]:pt-[calc(env(safe-area-inset-top)+0.125rem)]"
     role="dialog"
     aria-modal="true"
     aria-label={$palette.mode === 'pickHost' ? 'Pick a host' : 'Command palette'}

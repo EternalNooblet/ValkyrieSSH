@@ -12,6 +12,10 @@ Versions follow [Semantic Versioning](https://semver.org/).
 ### Added
 - **Android background sync that survives app kill and reboot** — cloud-sync rounds are now scheduled by the OS (WorkManager, network-gated, 15-minute floor) instead of an in-process timer that dies when Android suspends or kills the app (#169 remainder, tracking #182). Every decision stays on the Rust side: a headless one-round worker re-reads the config each round, self-throttles to your `sync_interval_mins` (the scheduler can only make rounds fire early relative to your cadence, never more often), and pushes the selected entries. A new opt-in **"Keep the session key"** switch (Settings › Cloud sync) seals the session key into the device's Keystore-backed secret store so rounds can run with the GUI closed — off by default; enabling requires an unlocked passphrase session first, and the key bytes never ride `config.toml`. Enabling is refused on non-Android platforms, which have no OS scheduler yet.
 
+### Fixed
+- **Dialogs and overlays clear the Android status bar** — the modal, command palette, and update banner are viewport-fixed inside an edge-to-edge webview; their top/bottom offsets now ride on the safe-area insets (the same mechanism the app shell uses), so they no longer hide under the status bar or gesture bar. Desktop layouts are unchanged (`env()` is zero there).
+- **Bundled icons come from the ValkyrieSSH brand artwork** — the packaged icon set was stale renders predating the current 512 px brand icon; every size (32–256 px) is regenerated from it, the 512 px master joins the bundle config, and the Android gate now prints the scaffold's launcher-icon resources so each APK build is verifiable from its log.
+
 ## 2.8.2 (2026-12-18)
 
 _Carries the platform-aware cloud-sync import fix reported from a Windows→Garuda setup (#183): it applies to every platform — desktop via the shared Tauri commands and Android via the JNI trampoline into the same core. Reported symptom: after syncing, only manually added hosts appeared._

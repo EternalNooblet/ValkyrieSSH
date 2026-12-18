@@ -33,7 +33,7 @@
 <svelte:window onkeydown={onKeydown} />
 
 <div
-  class="fixed inset-0 flex items-start justify-center px-4 pt-[12vh] max-sm:px-1 max-sm:pt-1 max-[480px]:px-0.5 max-[480px]:pt-0.5"
+  class="fixed inset-0 flex items-start justify-center px-4 pt-[12vh] max-sm:px-1 max-sm:pt-[calc(env(safe-area-inset-top)+0.25rem)] max-[480px]:px-0.5 max-[480px]:pt-[calc(env(safe-area-inset-top)+0.125rem)]"
   style="z-index: {layer};"
   role="dialog"
   aria-modal="true"
@@ -48,7 +48,7 @@
   ></button>
 
   <div
-    class="modal-panel relative flex max-h-[76vh] w-full max-w-lg min-w-0 flex-col overflow-hidden rounded-2xl border border-default bg-surface-raised shadow-soft max-sm:max-h-[calc(100dvh-0.5rem)] max-sm:rounded-xl max-[480px]:rounded-lg"
+    class="modal-panel relative flex max-h-[76vh] w-full max-w-lg min-w-0 flex-col overflow-hidden rounded-2xl border border-default bg-surface-raised shadow-soft max-sm:max-h-[calc(100dvh-env(safe-area-inset-top)-0.5rem)] max-sm:rounded-xl max-[480px]:rounded-lg"
   >
     {@render children()}
   </div>
