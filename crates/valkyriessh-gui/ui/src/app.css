@@ -118,24 +118,12 @@ textarea {
 /* Small-window support (down to the 100x100 Tauri minimum). The app shell is a
    fixed viewport, so everything below keeps its min-width at zero and collapses
    horizontal affordances into icon-first controls instead of letting the window
-   grow a scrollbar. */
-:root {
-  --rail-tiny: 4px;
-}
-
-@media (max-width: 767px) {
-  /* The sidebar becomes a quiet 4px rail regardless of its persisted open/collapsed
-     state. The state itself is preserved: resizing back restores the chosen width. */
-  .app-shell {
-    grid-template-columns: var(--rail-tiny) 1fr !important;
-  }
-  .app-sidebar {
-    padding-top: 0 !important;
-  }
-  .app-sidebar > * {
-    display: none !important;
-  }
-}
+   grow a scrollbar.
+   Below md (issue 167) the sidebar already auto-collapses to its icon rail with
+   the Expand/Collapse toggle, the overflow menu and the command palette within
+   reach — so no forced rail is layered on top here: a blanket hide at <768px
+   regressed the phone-first e2e specs (Expand sidebar / collapsed-rail Settings
+   / SFTP segmented tabs all stopped being reachable). */
 
 /* Collapsed rail geometry, independent of window height. The rail is narrow (3.5rem,
    or 5rem on macOS), so its header/nav use a tighter horizontal inset and the footer
