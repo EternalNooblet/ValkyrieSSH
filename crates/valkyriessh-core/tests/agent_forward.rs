@@ -30,6 +30,7 @@ fn isolate_home() {
         use std::process::Command;
         let home = tempfile::tempdir().expect("tempdir").keep();
         std::env::set_var("HOME", &home);
+        valkyriessh_core::utils::platform::set_home_override(home.clone());
         let socket = home.join("agent.sock");
         let key = home.join("agent_key");
         let started = Command::new("ssh-agent")

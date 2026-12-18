@@ -8,6 +8,7 @@
     CloudSyncStatusDto,
     GenerationMetaDto,
     SyncPreviewDto,
+    SyncPushPreviewDto,
     UpdateConfigDto
   } from '#lib/bindings';
   import { Surface, Icon } from '#lib/theme';
@@ -37,6 +38,8 @@
     previewSync,
     applySync,
     pushSync,
+    previewPushSync,
+    applyPushSync,
     listSyncHistory,
     previewRestore,
     applyRestore,
@@ -103,6 +106,19 @@
   // shown like an error but not fatal; the push itself succeeded.
   let syncWarning = $state<string | null>(null);
   let syncPreviewResult = $state<SyncPreviewDto | null>(null);
+  // Issue issue 170 — outgoing push preview: the mirror of the import-preview flow below.
+  // "Preview push" classifies every selected entry against the remote manifest without
+  // writing anything; Confirm applies through `sync_push_apply`, which is fingerprint-
+  // bound to exactly this preview (a changed plan demands a re-preview, never a silent push).
+  let pushPreview = $state<SyncPushPreviewDto | null>(null);
+  // Per-entry review checkboxes: every listed action must stay checked for Confirm to arm.
+  // The backend pushes exactly the previewed plan, so unchecking means "stop and re-preview"
+  // rather than a partial push (selective-sync toggles above govern what is selected).
+  let pushChecked = $state<Record<string, boolean>>({});
+
+  const pushAllChecked = $derived(
+    pushPreview !== null && pushPreview.changes.every((c) => pushChecked[c.entryId] === true),
+  );
 
   function applySyncStatus(status: CloudSyncStatusDto): void {
     syncStatus = status;
@@ -213,6 +229,50 @@
       void loadHistory(); // a successful push sealed a new restore generation (issue 106)
     } catch (e) {
       syncError = message(e);
+    } finally {
+      syncBusy = false;
+    }
+  }
+
+  async function runPushPreview(): Promise<void> {
+    if (syncKey === '') {
+      syncError = 'Enter the session sync key to preview a push.';
+      return;
+    }
+    syncBusy = true;
+    syncError = null;
+    syncNotice = null;
+    syncWarning = null;
+    pushPreview = null;
+    try {
+      pushPreview = await previewPushSync(syncKey);
+      pushChecked = Object.fromEntries(pushPreview.changes.map((c) => [c.entryId, true]));
+    } catch (e) {
+      syncError = message(e);
+    } finally {
+      syncBusy = false;
+    }
+  }
+
+  // Confirm exists only after a preview and only while every listed change is checked;
+  // `confirm_conflicts` mirrors the import flow — conflicts are confirmed by this click.
+  async function runPushApply(): Promise<void> {
+    if (pushPreview === null || !pushAllChecked) return;
+    syncBusy = true;
+    syncError = null;
+    syncNotice = null;
+    syncWarning = null;
+    try {
+      const result = await applyPushSync(syncKey, pushPreview.conflictCount > 0);
+      syncNotice = `Pushed: ${result.pushed.join(', ')}.`;
+      if (result.warnings.length > 0) syncWarning = result.warnings.join(' ');
+      pushPreview = null;
+      void loadHistory(); // a successful push sealed a new restore generation (issue 106)
+    } catch (e) {
+      const msg = message(e);
+      syncError = msg.includes('changed since the preview')
+        ? 'The push plan changed since the preview — re-run “Preview push” and confirm the new plan.'
+        : msg;
     } finally {
       syncBusy = false;
     }
@@ -442,6 +502,12 @@ async function saveGeneral() {
     menu: 'Opens a menu: Copy, Paste, Copy all, Select all.',
     off: 'Right-click does nothing in the terminal.'
   };
+  // Two rows on narrow screens: the paste pair first, Menu/Nothing below it.
+  const RIGHT_CLICK_GROUPS: RightClick[][] = [
+    ['paste', 'copyOrPaste'],
+    ['menu', 'off']
+  ];
+
   const copyKeys = isMac ? 'Cmd+C, Ctrl+Insert' : 'Ctrl+Shift+C, Ctrl+Insert';
   const pasteKeys = isMac ? 'Cmd+V, Shift+Insert' : 'Ctrl+Shift+V, Shift+Insert';
 
@@ -640,16 +706,20 @@ async function saveGeneral() {
             <p class="text-sm">Right-click</p>
             <p class="text-xs text-muted">{RIGHT_CLICK_HINTS[$clipboardPrefs.rightClick]}</p>
           </div>
-          <div class="inline-flex w-fit max-w-full flex-nowrap items-center gap-1 rounded-xl bg-surface-inset p-1 max-[480px]:w-full max-[480px]:flex-wrap max-[480px]:gap-0.5">
-            {#each Object.keys(RIGHT_CLICK_LABELS) as RightClick[] as option (option)}
-              <button
-                type="button"
-                class="{seg} max-w-full whitespace-nowrap max-[480px]:min-w-0 max-[480px]:flex-1 max-[480px]:whitespace-normal {segState($clipboardPrefs.rightClick === option)}"
-                aria-pressed={$clipboardPrefs.rightClick === option}
-                onclick={() => clipboardPrefs.update({ rightClick: option })}
-              >
-                {RIGHT_CLICK_LABELS[option]}
-              </button>
+          <div class="flex w-full flex-col gap-1 rounded-xl bg-surface-inset p-1 sm:w-fit">
+            {#each RIGHT_CLICK_GROUPS as group}
+              <div class="flex flex-wrap items-center gap-1">
+                {#each group as option (option)}
+                  <button
+                    type="button"
+                    class="{seg} whitespace-nowrap {segState($clipboardPrefs.rightClick === option)}"
+                    aria-pressed={$clipboardPrefs.rightClick === option}
+                    onclick={() => clipboardPrefs.update({ rightClick: option })}
+                  >
+                    {RIGHT_CLICK_LABELS[option]}
+                  </button>
+                {/each}
+              </div>
             {/each}
           </div>
         </div>
@@ -927,59 +997,6 @@ async function saveGeneral() {
       {/if}
     </Surface>
 
-    <!-- Updates -->
-    <Surface class="p-5 max-sm:p-3 max-[480px]:p-2 max-[320px]:p-1.5">
-      <h2 class="mb-3 text-sm font-semibold">Updates</h2>
-      <div class="space-y-4">
-        <div class="flex min-w-0 flex-wrap items-center justify-between gap-4 max-sm:gap-2">
-          <div>
-            <p class="text-sm">Check for updates on startup</p>
-            <p class="text-xs text-muted">Look for a newer release when the app launches.</p>
-          </div>
-          <button
-            type="button"
-            role="switch"
-            aria-checked={updateConfig?.checkOnStartup ?? false}
-            aria-label="Check for updates on startup"
-            disabled={!updateConfig}
-            onclick={toggleCheckOnStartup}
-            class="relative h-6 w-11 shrink-0 rounded-full transition disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus {updateConfig?.checkOnStartup
-              ? 'bg-accent'
-              : 'bg-surface-inset'}"
-          >
-            <span
-              class="absolute top-0.5 h-5 w-5 rounded-full bg-surface shadow-soft transition-[left] {updateConfig?.checkOnStartup
-                ? 'left-[1.375rem]'
-                : 'left-0.5'}"
-            ></span>
-          </button>
-        </div>
-
-        <div class="flex min-w-0 flex-wrap items-center justify-between gap-4 border-t border-default pt-4 max-sm:gap-2">
-          <div class="min-w-0">
-            <p class="text-sm">Manual check</p>
-            <p class="text-xs text-muted">
-              {#if check.kind === 'checking'}Checking…
-              {:else if check.kind === 'upToDate'}You're on the latest version.
-              {:else if check.kind === 'available'}Version {check.version} is available.
-              {:else if check.kind === 'error'}{check.message}
-              {:else}Check GitHub for a newer release.
-              {/if}
-            </p>
-          </div>
-          <button
-            type="button"
-            class="inline-flex max-w-full shrink-0 items-center gap-1.5 rounded-full border border-strong px-4 py-1.5 text-sm text-fg transition hover:bg-accent hover:text-accent-fg disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus max-[480px]:px-2 max-[480px]:py-1 max-[480px]:text-xs max-[320px]:px-1.5 max-[320px]:gap-1"
-            disabled={check.kind === 'checking'}
-            onclick={checkNow}
-          >
-            <Icon name="refresh" size={14} />
-            Check now
-          </button>
-        </div>
-      </div>
-    </Surface>
-
     <!-- Cloud sync (#66 phase 3): opt-in [cloud-sync] config plus a session-keyed
          preview → confirm import flow. The sync key lives in this form field only
          for the duration of a call; with background sync armed (#99) the backend keeps it in
@@ -1104,15 +1121,19 @@ async function saveGeneral() {
             </p>
           {/if}
 
-          <!-- Background periodic sync (#99): opt-in timer that pushes this device's
-               selected entries on a cadence. Requires cloud-sync itself to be enabled;
-               stays dormant until the session key has been entered once this run. -->
+          <!-- Periodic sync (#99, honesty pass for issue 169): opt-in in-process timer that
+               pushes this device's selected entries on a cadence. It runs ONLY while the
+               app is running — on Android the OS suspends it in the background, so the
+               label must not promise durable scheduling (WorkManager deferred: needs a
+               physical device to verify). -->
           <div class="border-t border-default pt-4">
             <div class="flex min-w-0 flex-wrap items-center justify-between gap-4 max-sm:gap-2">
               <div>
-                <p class="text-sm">Background periodic sync</p>
+                <p class="text-sm">Periodic sync</p>
                 <p class="text-xs text-muted">
-                  Pushes this device's selected entries every N minutes. Imports always stay manual
+                  Pushes this device's selected entries every N minutes while the app is
+                  running. On Android the timer pauses when the app is backgrounded or
+                  closed — it is not a durable OS schedule (yet). Imports always stay manual
                   (preview → confirm). The session key must be entered once per run (Preview or
                   Push) — it is held in memory only and never written to disk.
                 </p>
@@ -1121,7 +1142,7 @@ async function saveGeneral() {
                 type="button"
                 role="switch"
                 aria-checked={bgSync}
-                aria-label="Background periodic sync"
+                aria-label="Periodic sync (active only while the app runs)"
                 disabled={syncBusy || !syncEnabled}
                 onclick={() => {
                   bgSync = !bgSync;
@@ -1151,6 +1172,13 @@ async function saveGeneral() {
               />
               <span class="text-xs text-muted">minutes (5–10080)</span>
             </div>
+            {#if bgSync && syncEnabled}
+              <p class="mt-2 text-xs text-status-warn">
+                Active while the app runs. On Android it stops when you leave the app —
+                reopening ValkyrieSSH resumes the schedule (the session key must be entered
+                again after a restart).
+              </p>
+            {/if}
           </div>
 
           <div class="space-y-3 border-t border-default pt-4">
@@ -1164,6 +1192,10 @@ async function saveGeneral() {
                 placeholder="Entered per call — held in memory only"
                 class="w-full rounded-lg border border-default bg-surface px-3 py-2 text-sm min-w-0 max-w-full max-[320px]:px-1.5"
               />
+              <p class="mt-1 text-xs text-muted">
+                Must be the same phrase on every device — blobs are sealed with it, so a different key on another
+                device makes its imports undecryptable. It is entered per call and never stored.
+              </p>
             </div>
             <div class="flex flex-wrap gap-2">
               <button
@@ -1172,7 +1204,7 @@ async function saveGeneral() {
                 disabled={syncBusy || !syncEnabled}
                 onclick={runSyncPreview}
               >
-                Preview import
+                Preview import from cloud
               </button>
               <button
                 type="button"
@@ -1180,7 +1212,15 @@ async function saveGeneral() {
                 disabled={syncBusy || !syncEnabled}
                 onclick={runSyncPush}
               >
-                Push this device
+                Save this device to cloud
+              </button>
+              <button
+                type="button"
+                class="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-strong px-4 py-1.5 text-sm text-fg transition hover:bg-accent hover:text-accent-fg disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"
+                disabled={syncBusy || !syncEnabled}
+                onclick={runPushPreview}
+              >
+                Preview push
               </button>
               {#if syncPreviewResult !== null}
                 <button
@@ -1192,8 +1232,44 @@ async function saveGeneral() {
                   {syncPreviewResult.conflictCount > 0 ? 'Apply import (confirm overwrite)' : 'Apply import'}
                 </button>
               {/if}
+              {#if pushPreview !== null}
+                <button
+                  type="button"
+                  class="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-strong px-4 py-1.5 text-sm text-fg transition hover:bg-accent hover:text-accent-fg disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"
+                  disabled={syncBusy || !pushAllChecked}
+                  onclick={runPushApply}
+                >
+                  {pushPreview.conflictCount > 0
+                    ? `Confirm push (overwrite ${pushPreview.conflictCount})`
+                    : 'Confirm push'}
+                </button>
+              {/if}
             </div>
+            <!-- Direction-explicit helper copy: the two verbs read almost identically at a glance,
+                 and on a phone a silently-disabled button or a slow round looks like "nothing happened". -->
+            <p class="text-xs text-muted">
+              “Preview import from cloud” fetches what your cloud stores and lists exactly what would
+              change on this device — nothing is written until you press “Apply import”. “Save this
+              device to cloud” uploads this device’s selected entries (hosts, settings) right away.
+              “Preview push” lists exactly what an upload would change remotely — nothing is written
+              until you press “Confirm push”.
+            </p>
+            {#if !syncEnabled}
+              <p class="text-xs text-status-warn">
+                Cloud sync is disabled — enable the toggle above first; these buttons stay inactive
+                until then.
+              </p>
+            {/if}
+            {#if syncBusy}
+              <p class="text-xs text-muted">Working…</p>
+            {/if}
             {#if syncPreviewResult !== null}
+              {#if syncPreviewResult.changes.length > 0}
+                <p class="text-sm font-medium">
+                  {syncPreviewResult.changes.length} change(s) from your cloud to review below —
+                  press “Apply import” to bring them onto this device.
+                </p>
+              {/if}
               <ul class="space-y-1 text-xs">
                 {#each syncPreviewResult.changes as change (change.entryId)}
                   <li class="flex items-start gap-2">
@@ -1216,6 +1292,46 @@ async function saveGeneral() {
               {:else if !syncPreviewResult.hasLocalChanges}
                 <p class="text-xs text-muted">Nothing to import — local state already matches.</p>
               {/if}
+            {/if}
+            {#if pushPreview !== null}
+              <div class="space-y-2 rounded-lg border border-default p-3">
+                <p class="text-sm">
+                  Push preview — target <span class="font-mono">{pushPreview.target.backend}</span>
+                  {pushPreview.target.url === '' ? '' : ` (${pushPreview.target.url})`} as{' '}
+                  {pushPreview.target.username}.
+                </p>
+                {#if pushPreview.changes.length > 0}
+                  <p class="text-xs text-muted">
+                    {pushPreview.changes.length} outgoing change(s) — check each one to arm Confirm;
+                    the backend pushes exactly this previewed plan.
+                  </p>
+                  <ul class="space-y-1 text-xs">
+                    {#each pushPreview.changes as change (change.entryId)}
+                      <li class="flex items-start gap-2">
+                        <input type="checkbox" class="mt-0.5" bind:checked={pushChecked[change.entryId]} />
+                        <span class="shrink-0 font-mono text-muted">{change.entryId}</span>
+                        <span class={change.isConflict ? 'text-status-warn' : 'text-muted'}>{change.summary}</span>
+                      </li>
+                    {/each}
+                  </ul>
+                {:else}
+                  <p class="text-xs text-muted">Nothing to push — every selected entry is already up to date in the cloud.</p>
+                {/if}
+                {#if pushPreview.skippedEntries.length > 0}
+                  <p class="text-xs text-muted">
+                    Pushing {pushPreview.selectedEntries.join(', ')} — skipped per your selective-sync
+                    settings: {pushPreview.skippedEntries.join(', ')}.
+                  </p>
+                {/if}
+                {#if pushPreview.conflictCount > 0}
+                  <p class="text-xs text-status-warn">
+                    {pushPreview.conflictCount} entr(ies) were updated on another device since this device
+                    last published — Confirm replaces the remote copies after your confirmation.
+                  </p>
+                {:else if pushPreview.changes.length > 0 && !pushAllChecked}
+                  <p class="text-xs text-status-warn">Confirm stays disabled until every listed change is checked.</p>
+                {/if}
+              </div>
             {/if}
             {#if syncError !== null}
               <p class="text-xs text-status-warn">{syncError}</p>
@@ -1313,6 +1429,59 @@ async function saveGeneral() {
           </div>
         </div>
       {/if}
+    </Surface>
+
+    <!-- Updates -->
+    <Surface class="p-5 max-sm:p-3 max-[480px]:p-2 max-[320px]:p-1.5">
+      <h2 class="mb-3 text-sm font-semibold">Updates</h2>
+      <div class="space-y-4">
+        <div class="flex min-w-0 flex-wrap items-center justify-between gap-4 max-sm:gap-2">
+          <div>
+            <p class="text-sm">Check for updates on startup</p>
+            <p class="text-xs text-muted">Look for a newer release when the app launches.</p>
+          </div>
+          <button
+            type="button"
+            role="switch"
+            aria-checked={updateConfig?.checkOnStartup ?? false}
+            aria-label="Check for updates on startup"
+            disabled={!updateConfig}
+            onclick={toggleCheckOnStartup}
+            class="relative h-6 w-11 shrink-0 rounded-full transition disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus {updateConfig?.checkOnStartup
+              ? 'bg-accent'
+              : 'bg-surface-inset'}"
+          >
+            <span
+              class="absolute top-0.5 h-5 w-5 rounded-full bg-surface shadow-soft transition-[left] {updateConfig?.checkOnStartup
+                ? 'left-[1.375rem]'
+                : 'left-0.5'}"
+            ></span>
+          </button>
+        </div>
+
+        <div class="flex min-w-0 flex-wrap items-center justify-between gap-4 border-t border-default pt-4 max-sm:gap-2">
+          <div class="min-w-0">
+            <p class="text-sm">Manual check</p>
+            <p class="text-xs text-muted">
+              {#if check.kind === 'checking'}Checking…
+              {:else if check.kind === 'upToDate'}You're on the latest version.
+              {:else if check.kind === 'available'}Version {check.version} is available.
+              {:else if check.kind === 'error'}{check.message}
+              {:else}Check GitHub for a newer release.
+              {/if}
+            </p>
+          </div>
+          <button
+            type="button"
+            class="inline-flex max-w-full shrink-0 items-center gap-1.5 rounded-full border border-strong px-4 py-1.5 text-sm text-fg transition hover:bg-accent hover:text-accent-fg disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus max-[480px]:px-2 max-[480px]:py-1 max-[480px]:text-xs max-[320px]:px-1.5 max-[320px]:gap-1"
+            disabled={check.kind === 'checking'}
+            onclick={checkNow}
+          >
+            <Icon name="refresh" size={14} />
+            Check now
+          </button>
+        </div>
+      </div>
     </Surface>
 
     <!-- About: selectable, so the version can be pasted into a bug report -->

@@ -18,8 +18,10 @@ use valkyriessh_core::config::app_config::{
 use valkyriessh_core::event::CoreEvent;
 use valkyriessh_core::sync::{backend_from_config, staging_dir, SyncBackend, SyncEngine};
 use valkyriessh_core::user_sync::{
-    apply_import, build_export_bundle, build_import_snapshot, push_selected,
-    require_matching_preview, ImportAction, ImportPaths, SyncSelection, SyncedSettings,
+    apply_import, build_export_bundle, build_import_snapshot, build_outgoing_snapshot,
+    push_selected, require_confirmed_outgoing, require_matching_outgoing_preview,
+    require_matching_preview, ImportAction, ImportPaths, OutgoingAction, SyncSelection,
+    SyncedSettings,
 };
 
 /// The current `[cloud-sync]` configuration for the settings screen. The sync key
@@ -138,6 +140,14 @@ const BG_TICK_SECS: u64 = 60;
 ///   tick of a key arriving;
 /// - the pull side stays interactive by design — preview→confirm is invariant 3, and
 ///   background must never silently import or overwrite local state.
+///
+/// Issue #169 honesty note: this is an **in-process** timer. On Android the OS may
+/// suspend or kill the app while it is backgrounded, which stops this loop and drops
+/// the in-memory session key — the configured interval is therefore NOT a durable
+/// background schedule on mobile. A durable schedule needs WorkManager (or an equivalent
+/// OS scheduler) bridged into Tauri; that is deferred until it can be verified on a
+/// physical device. The UI labels this setting accordingly ("active only while the app
+/// runs").
 pub async fn background_sync_loop(handle: tauri::AppHandle) {
     let mut last_round: Option<std::time::Instant> = None;
     loop {
@@ -393,6 +403,76 @@ pub struct SyncPushReportDto {
     pub warnings: Vec<String>,
     /// Whether a sealed restore generation covers `pushed`.
     pub history_recorded: bool,
+    /// Issue #170: true when the round moved nothing — every selected category
+    /// was already up to date (or nothing was selected). Reported explicitly so
+    /// an empty push is never mistaken for a silent failure.
+    pub no_op: bool,
+}
+
+/// Where a push would land — backend kind, URL and account name only. Issue #170:
+/// the preview names the target WITHOUT credentials; the WebDAV password never
+/// leaves this process and any `user:pass@` userinfo embedded in the URL is
+/// redacted here so no secret can ride into the DTO or the UI.
+#[derive(Debug, Clone, Serialize, specta::Type)]
+#[serde(rename_all = "camelCase")]
+pub struct SyncPushTargetDto {
+    /// `"local"` or `"webdav"`.
+    pub backend: String,
+    /// Base URL with any embedded userinfo redacted; empty for the local backend.
+    pub url: String,
+    /// Basic-auth account name (not a secret); empty means anonymous access.
+    pub username: String,
+}
+
+/// Strip `user[:pass]@` userinfo from the URL authority, leaving scheme + host +
+/// path untouched. Returns the input unchanged when no userinfo is present.
+fn redact_url(url: &str) -> String {
+    let Some((scheme, rest)) = url.split_once("://") else {
+        return url.to_string();
+    };
+    // Userinfo can only live in the authority segment — up to the first /, ? or #.
+    let authority_end = rest.find(['/', '?', '#']).unwrap_or(rest.len());
+    let (authority, tail) = rest.split_at(authority_end);
+    match authority.find('@') {
+        Some(at) => format!("{scheme}://{}{}", &authority[at + 1..], tail),
+        None => url.to_string(),
+    }
+}
+
+/// One planned outgoing change for the push preview list — rendered verbatim from
+/// the core's [`OutgoingAction::summary`]; nothing is written before the user has
+/// seen it (issue #170).
+#[derive(Debug, Clone, Serialize, specta::Type)]
+#[serde(rename_all = "camelCase")]
+pub struct SyncOutgoingChangeDto {
+    pub entry_id: String,
+    /// Human-readable one-liner ("replace the remote copy with this device's version", …).
+    pub summary: String,
+    /// True when another device published a newer version since this device last
+    /// published and apply requires explicit confirmation before replacing it.
+    pub is_conflict: bool,
+}
+
+/// The full preview of a push (issue #170): every selected category's outgoing
+/// action, the conflicts that would need confirming, and the credential-free
+/// target. The outgoing mirror of [`SyncPreviewDto`]; nothing is written here.
+#[derive(Debug, Clone, Serialize, specta::Type)]
+#[serde(rename_all = "camelCase")]
+pub struct SyncPushPreviewDto {
+    pub changes: Vec<SyncOutgoingChangeDto>,
+    /// How many changes are concurrent updates requiring confirmation.
+    pub conflict_count: usize,
+    /// True when at least one entry would change remote state.
+    pub has_changes: bool,
+    /// True when every selected category is already up to date — applying would
+    /// move nothing and the round is reported as a clean no-op.
+    pub no_op: bool,
+    /// Backend/account/URL the push would target — never credentials.
+    pub target: SyncPushTargetDto,
+    /// Allowlisted categories this push carries.
+    pub selected_entries: Vec<String>,
+    /// Allowlisted categories deselected on this machine: never sealed or pushed.
+    pub skipped_entries: Vec<String>,
 }
 
 /// Push this machine's allowlisted state (hosts, settings subset, vault host-name
@@ -431,10 +511,130 @@ pub async fn sync_push(
     )
     .await
     .map_err(|e| e.to_string())?;
+    let no_op = outcome.pushed.is_empty();
     Ok(SyncPushReportDto {
         warnings: outcome.warnings(),
         pushed: outcome.pushed,
         history_recorded: outcome.history_recorded,
+        no_op,
+    })
+}
+
+/// Issue #170 — preview what pushing this device to the cloud would do, BEFORE
+/// anything is sealed or sent. Pure: fetches the remote manifest mirror (a read)
+/// and classifies each selected category against the last published state; no
+/// blob is written and no restore point is sealed. The fingerprint recorded here
+/// binds `sync_push_apply` to exactly this plan — the outgoing mirror of issue #150.
+#[tauri::command]
+#[specta::specta]
+pub async fn sync_push_preview(
+    master_key: String,
+    state: State<'_, GuiState>,
+) -> Result<SyncPushPreviewDto, String> {
+    state.set_sync_key(&master_key); // session memory only (issue #99)
+    let app = load_app_config(None).map_err(|e| e.to_string())?;
+    // Issue #151 semantics carry over: the sanitized selection narrows the push.
+    let selection = SyncSelection::from_sync_entries(&app.cloud_sync.sync_entries);
+    // Same bundle construction sync_push uses, so the preview describes exactly
+    // what an apply would send — hosts, the settings subset, vault name refs.
+    let hosts = state.host_records();
+    let settings = SyncedSettings::from_config(&app);
+    let refs = state.vault_reference_names();
+    let bundle =
+        build_export_bundle(&hosts, Some(&settings), Some(&refs)).map_err(|e| e.to_string())?;
+    let (engine, backend) = sync_engine()?;
+    let snapshot =
+        build_outgoing_snapshot(&engine, backend.as_ref(), &master_key, &selection, &bundle)
+            .await
+            .map_err(|e| e.to_string())?;
+    state.set_push_preview_fingerprint(&snapshot.fingerprint);
+    Ok(SyncPushPreviewDto {
+        changes: snapshot
+            .plan
+            .changes
+            .iter()
+            .map(|change| SyncOutgoingChangeDto {
+                entry_id: change.entry_id.clone(),
+                summary: change.action.summary(),
+                is_conflict: matches!(change.action, OutgoingAction::ConcurrentUpdate { .. }),
+            })
+            .collect(),
+        conflict_count: snapshot.plan.conflicts().len(),
+        has_changes: snapshot.plan.has_changes(),
+        no_op: !snapshot.plan.has_changes(),
+        target: SyncPushTargetDto {
+            backend: app.cloud_sync.backend.clone(),
+            url: redact_url(&app.cloud_sync.url),
+            username: app.cloud_sync.username.clone(),
+        },
+        selected_entries: selection.selected.clone(),
+        skipped_entries: selection.skipped.clone(),
+    })
+}
+
+/// Issue #170 — apply a previewed push. Mirrors `sync_apply` exactly: recompute
+/// the effective snapshot through the same path the preview used, refuse to push
+/// anything whose fingerprint differs from the confirmed one (remote or local
+/// state moved → demand a fresh preview), and refuse concurrent updates without
+/// explicit confirmation. An all-unchanged plan is reported as a clean no-op
+/// without touching the backend; partial-push and restore-point warnings still
+/// ride `warnings` (issue #122).
+#[tauri::command]
+#[specta::specta]
+pub async fn sync_push_apply(
+    master_key: String,
+    confirm_conflicts: bool,
+    state: State<'_, GuiState>,
+) -> Result<SyncPushReportDto, String> {
+    state.set_sync_key(&master_key); // session memory only (issue #99)
+    let app = load_app_config(None).map_err(|e| e.to_string())?;
+    let selection = SyncSelection::from_sync_entries(&app.cloud_sync.sync_entries);
+    let hosts = state.host_records();
+    let settings = SyncedSettings::from_config(&app);
+    let refs = state.vault_reference_names();
+    let bundle =
+        build_export_bundle(&hosts, Some(&settings), Some(&refs)).map_err(|e| e.to_string())?;
+    let (engine, backend) = sync_engine()?;
+    let snapshot =
+        build_outgoing_snapshot(&engine, backend.as_ref(), &master_key, &selection, &bundle)
+            .await
+            .map_err(|e| e.to_string())?;
+    require_matching_outgoing_preview(state.push_preview_fingerprint().as_deref(), &snapshot)
+        .map_err(|e| e.to_string())?;
+    require_confirmed_outgoing(&snapshot.plan, confirm_conflicts).map_err(|e| e.to_string())?;
+
+    if !snapshot.plan.has_changes() {
+        // Empty/no-op push, clearly reported: nothing selected or everything
+        // already up to date. The backend is never touched and no restore point
+        // is sealed; the fingerprint dies so a second apply demands a preview.
+        state.clear_push_preview_fingerprint();
+        return Ok(SyncPushReportDto {
+            pushed: Vec::new(),
+            warnings: vec![
+                "nothing to push — every selected category is already up to date in the cloud"
+                    .to_string(),
+            ],
+            history_recorded: false,
+            no_op: true,
+        });
+    }
+
+    let outcome = push_selected(
+        &engine,
+        backend.as_ref(),
+        &master_key,
+        &app.cloud_sync.sync_entries,
+        &bundle,
+    )
+    .await
+    .map_err(|e| e.to_string())?;
+    state.clear_push_preview_fingerprint();
+    let no_op = outcome.pushed.is_empty();
+    Ok(SyncPushReportDto {
+        warnings: outcome.warnings(),
+        pushed: outcome.pushed,
+        history_recorded: outcome.history_recorded,
+        no_op,
     })
 }
 
@@ -500,5 +700,25 @@ mod tests {
         assert!(mirror.entries.iter().any(|entry| entry.id == ENTRY_HOSTS));
 
         std::fs::remove_dir_all(&dir).ok(); // best-effort cleanup
+    }
+
+    /// Issue #170 — the push preview target never carries credentials: userinfo
+    /// embedded in a WebDAV URL is stripped, plain URLs pass through untouched.
+    #[test]
+    fn redacted_target_url_strips_userinfo() {
+        assert_eq!(
+            super::redact_url("https://user:s3cret@example.com/sync"),
+            "https://example.com/sync"
+        );
+        assert_eq!(
+            super::redact_url("https://alice@example.com/sync?deep=1"),
+            "https://alice@example.com/sync?deep=1".replace("alice@", "")
+        );
+        assert_eq!(
+            super::redact_url("http://example.local:8082/dav"),
+            "http://example.local:8082/dav"
+        );
+        // No scheme at all — returned as-is; the config validation rejects those.
+        assert_eq!(super::redact_url("not a url"), "not a url");
     }
 }

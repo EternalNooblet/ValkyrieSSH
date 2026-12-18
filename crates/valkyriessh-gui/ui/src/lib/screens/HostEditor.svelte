@@ -118,7 +118,7 @@
 
   const label = 'block min-w-0 space-y-1 text-xs font-medium text-muted';
   const forwardGrid =
-    'grid grid-cols-[8.5rem,1fr,4.5rem,1.75rem] items-center gap-2 max-[480px]:grid-cols-1 max-[480px]:gap-1.5';
+    'grid grid-cols-2 sm:grid-cols-[8.5rem,1fr,4.5rem,1.75rem] max-[480px]:grid-cols-1 items-center gap-2 max-[480px]:gap-1.5';
   const smallBtn =
     'inline-flex max-w-full items-center gap-1 rounded-full border border-default px-2 py-0.5 text-xs text-muted transition ' +
     'hover:border-strong hover:bg-accent hover:text-accent-fg ' +

@@ -95,7 +95,8 @@
     disabled: 'Assistant is disabled',
     notConfigured: 'No model configured',
     invalidInput: 'Message rejected',
-    provider: 'Provider request failed'
+    provider: 'Provider request failed',
+    vaultLocked: 'Vault is locked'
   };
 
   /** Why the composer is disabled, derived from the health snapshot. */
@@ -367,6 +368,8 @@
           <span class="break-words text-xs">Stored outside config.toml with owner-only permissions; sent only as a Bearer header, never logged or shown again.</span>
         </label>
       </div>
+      <!-- Wraps on narrow (phone) screens so Save / Test connection / key controls stack
+           underneath each other instead of overflowing the menu width. -->
       <div class="mt-3 flex min-w-0 flex-wrap items-center gap-2 max-[480px]:gap-1">
         <Button variant="primary" onclick={() => void saveSettings()}>Save</Button>
         <Button variant="secondary" disabled={testing} onclick={() => void runConnectionTest()}>

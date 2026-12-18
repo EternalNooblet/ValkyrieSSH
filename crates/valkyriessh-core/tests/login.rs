@@ -30,6 +30,7 @@ fn isolate_home() {
         let home = tempfile::tempdir().expect("tempdir").keep();
         std::env::set_var("HOME", &home);
         std::env::set_var("USERPROFILE", &home);
+        valkyriessh_core::utils::platform::set_home_override(home.clone());
         std::env::remove_var("SSH_AUTH_SOCK");
         #[cfg(unix)]
         refusing_agent(&home);

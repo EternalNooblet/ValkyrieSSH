@@ -2143,7 +2143,7 @@ fn note_encrypted(
 /// FIDO (`id_*_sk`) keys are left out: russh cannot sign with them, so a
 /// locked one would ask for a passphrase that could never help.
 fn default_key_paths() -> Vec<std::path::PathBuf> {
-    let Some(home) = dirs::home_dir() else {
+    let Some(home) = crate::utils::platform::home_dir() else {
         return vec![];
     };
     let ssh = home.join(".ssh");

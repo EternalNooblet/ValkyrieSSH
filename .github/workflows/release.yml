@@ -60,6 +60,12 @@ jobs:
     permissions:
       contents: read
     uses: ./.github/workflows/ci.yml
+    with:
+      # macOS is on the backburner (#155): the Release (macOS) workflow builds and
+      # attaches the Apple bundles separately. Demanding a queued macos runner inside
+      # this gate cascaded its cancellation into "Publish GitHub Release" = skipped
+      # (v2.7.3 had to be published manually). The tag gate must not need macOS.
+      skip_macos: true
 
   # ── 2. Build release binaries ──────────────────────────────────────────────
   #

@@ -1,4 +1,5 @@
 use std::path::{Path, PathBuf};
+use std::sync::OnceLock;
 use std::time::{Duration, SystemTime};
 
 /// Rolling log files older than this many days are pruned at startup.
@@ -22,7 +23,43 @@ pub const PORTABLE_MARKER_FILES: [&str; 2] = ["VSK-PORTRABLE.txt", "Portable.dat
 ///
 /// Uses the `dirs` crate so we never hardcode `~`.
 pub fn ssh_config_path() -> Option<PathBuf> {
-    dirs::home_dir().map(|h| h.join(".ssh").join("config"))
+    home_dir().map(|h| h.join(".ssh").join("config"))
+}
+
+/// Process-wide config-directory override, set exactly once at startup on mobile.
+static CONFIG_DIR_OVERRIDE: OnceLock<PathBuf> = OnceLock::new();
+
+/// Inject the app's config directory (mobile shells only -- Tauri's path API is the
+/// source of truth there). First-wins; later calls are ignored so a stray re-init
+/// cannot relocate an already-open vault.
+pub fn set_config_dir_override(dir: PathBuf) {
+    let _ = CONFIG_DIR_OVERRIDE.set(dir);
+}
+
+/// Process-wide home-directory override, set exactly once at startup on mobile.
+static HOME_OVERRIDE: OnceLock<PathBuf> = OnceLock::new();
+
+/// Inject the app's home directory (mobile shells only -- Tauri's path API is the
+/// source of truth there). First-wins, like [`set_config_dir_override`]: every
+/// `~/.ssh`-relative path -- known_hosts, the default identity keys, generated
+/// keys and the ssh_config include base -- then resolves under the app-private
+/// dir instead of collapsing. Android ships no HOME environment, so without this
+/// every host-key check refused the connection: "no home directory found".
+pub fn set_home_override(dir: PathBuf) {
+    let _ = HOME_OVERRIDE.set(dir);
+}
+
+/// Home resolution with the override as an explicit parameter, so tests can
+/// exercise both branches without touching process-wide state.
+pub fn home_dir_in(override_dir: Option<PathBuf>) -> Option<PathBuf> {
+    override_dir.or_else(dirs::home_dir)
+}
+
+/// The user's home directory for `~/.ssh`-relative paths: the mobile override
+/// when set, otherwise the platform default. Desktop never sets it and resolves
+/// exactly as before.
+pub fn home_dir() -> Option<PathBuf> {
+    home_dir_in(HOME_OVERRIDE.get().cloned())
 }
 
 /// Returns the application config directory.
@@ -35,6 +72,14 @@ pub fn ssh_config_path() -> Option<PathBuf> {
 /// to the executable, that directory is returned instead and the legacy
 /// migration is skipped — all settings/state live beside the binary.
 pub fn app_config_dir() -> Option<PathBuf> {
+    // Mobile override: Android ships no XDG/HOME environment, so `dirs::config_dir()`
+    // is None and every persistence path collapses to "cannot determine" (vault.bin never
+    // lands on the phone -- #149's vault surfaces as "Vault unavailable"). The GUI layer
+    // injects Tauri's app-private dir once at startup via `set_config_dir_override`;
+    // desktop never sets it and resolution below stays unchanged.
+    if let Some(dir) = CONFIG_DIR_OVERRIDE.get() {
+        return Some(dir.clone());
+    }
     if let Some(portable) = executable_dir().and_then(|d| portable_data_dir(&d)) {
         return Some(portable);
     }
@@ -251,7 +296,17 @@ mod portable_mode_tests {
     fn unmarked_without_platform_base_returns_none() {
         let tmp = tempfile::TempDir::new().unwrap();
         let exe_dir = make_dir(&tmp.path().join("exe"));
-
         assert_eq!(resolve_app_data_dir(&exe_dir, None), None);
+    }
+
+    #[test]
+    fn a_home_override_wins_over_the_platform_default() {
+        let tmp = tempfile::TempDir::new().unwrap();
+        // Mobile injects Tauri's app-private dir: every `~/.ssh`-relative path
+        // resolves under it, whatever the environment says.
+        assert_eq!(
+            home_dir_in(Some(tmp.path().to_path_buf())),
+            Some(tmp.path().to_path_buf())
+        );
     }
 }

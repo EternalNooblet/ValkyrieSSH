@@ -28,6 +28,7 @@ import type {
   SyncImportReportDto,
   SyncPlanDto,
   SyncPreviewDto,
+  SyncPushPreviewDto,
   SystemdListDto,
   ThresholdConfigDto,
   TerminalBytes,
@@ -850,6 +851,30 @@ export async function applySync(
  */
 export async function pushSync(masterKey: string): Promise<{ pushed: string[]; warnings: string[] }> {
   const res = await commands.syncPush(masterKey);
+  if (res.status === "error") throw new Error(res.error);
+  return { pushed: res.data.pushed, warnings: res.data.warnings };
+}
+
+/**
+ * Issue #170 — preview what pushing this device would do remotely; pure, nothing is
+ * written. Records the plan fingerprint that `applyPushSync` must match.
+ */
+export async function previewPushSync(masterKey: string): Promise<SyncPushPreviewDto> {
+  const res = await commands.syncPushPreview(masterKey);
+  if (res.status === "error") throw new Error(res.error);
+  return res.data;
+}
+
+/**
+ * Issue #170 — apply the previewed push. Refused by the backend unless the effective
+ * plan still matches the preview fingerprint ("changed since preview → re-preview")
+ * and `confirmConflicts` is true when the plan carries concurrent updates.
+ */
+export async function applyPushSync(
+  masterKey: string,
+  confirmConflicts: boolean,
+): Promise<{ pushed: string[]; warnings: string[] }> {
+  const res = await commands.syncPushApply(masterKey, confirmConflicts);
   if (res.status === "error") throw new Error(res.error);
   return { pushed: res.data.pushed, warnings: res.data.warnings };
 }

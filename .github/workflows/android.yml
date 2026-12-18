@@ -9,6 +9,11 @@ name: Android cross-compile gate
 on:
   push:
     branches: [main, master]
+    # Tag pushes also build the APK — the attach step below uploads it to the
+    # matching GitHub release. Without this the signed APK only ever lands in
+    # run artifacts (it expires) and never shows up under Releases; that is why
+    # v2.7.4 shipped without one and had to be attached by hand afterwards.
+    tags: ["v*"]
   pull_request:
     branches: [main, master]
 
@@ -57,6 +62,11 @@ jobs:
         run: cargo build -p valkyriessh-core --target aarch64-linux-android --example mobile_spike
 
   android-apk:
+    # Issue #171 hardening: this job decodes the release keystore secret. Only
+    # trusted pushes (main + tags) may touch it — pull_request events are skipped
+    # entirely, so untrusted PR code never sees signing material. (GitHub also
+    # withholds secrets from fork PRs, but the explicit skip makes that moot.)
+    if: github.event_name == 'push'
     name: Android release APK (aarch64, sideloadable)
     # Issue #96 phase 3: installable APK for the arm64-v8a proof-on-device step.
     # Builds the RELEASE variant (opt-level 3, thin LTO, stripped .so per
@@ -64,6 +74,8 @@ jobs:
     # debug-signed 300 MB artifact. See docs/design/mobile-companion.md §3.2.
     runs-on: ubuntu-latest
     timeout-minutes: 90
+    permissions:
+      contents: write # gh release upload on tag pushes (attach step below)
     steps:
       - name: Checkout
         uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4
@@ -167,11 +179,22 @@ jobs:
       # inside a build script reads the DAEMON's environment. The .jks bytes
       # stay in the secret; a backup lives on the maintainer box
       # (~/vsk-release.jks): losing it breaks upgrade installs for existing
-      # users. Sideload-grade credentials, not Play Store grade.
+      # users. Sideload-grade credentials, not Play Store grade. Issue #171:
+      # store/key passwords come from repo secrets (VSK_ANDROID_KEY_STORE_PASSWORD
+      # / VSK_ANDROID_KEY_PASSWORD) — no password literals in tracked source —
+      # and are never echoed back into logs. Rotation procedure that keeps the
+      # SAME certificate (installed apps can still upgrade): docs/android-signing.md.
       - name: Wire release signing into scaffold
         env:
           KEYSTORE_B64: ${{ secrets.VSK_ANDROID_RELEASE_KEYSTORE }}
+          KEY_STORE_PASSWORD: ${{ secrets.VSK_ANDROID_KEY_STORE_PASSWORD }}
+          KEY_PASSWORD: ${{ secrets.VSK_ANDROID_KEY_PASSWORD }}
         run: |
+          if [ -z "$KEY_STORE_PASSWORD" ] || [ -z "$KEY_PASSWORD" ]; then
+            echo "Missing VSK_ANDROID_KEY_STORE_PASSWORD / VSK_ANDROID_KEY_PASSWORD repo secrets."
+            echo "See docs/android-signing.md — password rotation keeps the same certificate."
+            exit 1
+          fi
           KS="$RUNNER_TEMP/vsk-release.jks"
           base64 -d <<<"$KEYSTORE_B64" > "$KS"
           test -s "$KS" || { echo "keystore secret empty"; exit 1; }
@@ -182,9 +205,9 @@ jobs:
               signingConfigs {
                   create("release") {
                       storeFile = File("$KS")
-                      storePassword = "android"
+                      storePassword = "$KEY_STORE_PASSWORD"
                       keyAlias = "valkyriessh"
-                      keyPassword = "android"
+                      keyPassword = "$KEY_PASSWORD"
                   }
               }
               buildTypes {
@@ -194,7 +217,11 @@ jobs:
               }
           }
           EOF
-          tail -20 "$B"
+          # NEVER print the block back — it now contains real passwords.
+          # Verify wiring by marker count only.
+          COUNT=$(grep -c 'signingConfig = signingConfigs.getByName' "$B")
+          [ "$COUNT" = "1" ] || { echo "signing block missing from scaffold"; exit 1; }
+          echo "release signing wired (secrets stay out of logs)"
 
       # Tauri 2.13's gradle plugin refuses standalone `gradlew assembleRelease`
       # (it needs the CLI options server), so the tauri CLI drives the build;
@@ -227,8 +254,65 @@ jobs:
           cp "$SRC" "apk-out/Valkyriessh(${VER}).apk"
           ls -la apk-out
 
+      # Issue #171: prove WHICH certificate signed the APK, and fail on mismatch.
+      # Only public digests are printed — no key material, no passwords. Set the
+      # repo variable VSK_ANDROID_RELEASE_CERT_SHA256 (Settings → Secrets and
+      # variables → Variables) to enforce; while unset this step records the
+      # digest as a workflow notice instead of blocking.
+      - name: Verify release signing certificate (public digest only)
+        env:
+          EXPECTED_SHA256: ${{ vars.VSK_ANDROID_RELEASE_CERT_SHA256 }}
+        run: |
+          SDK="${ANDROID_HOME:-$HOME/Android/Sdk}"
+          APKSIGNER=$(ls "$SDK"/build-tools/*/apksigner 2>/dev/null | tail -1)
+          APK=$(ls apk-out/*.apk | head -1)
+          if [ -z "$APKSIGNER" ]; then
+            echo "apksigner not found under $SDK/build-tools — skipping fingerprint check"
+            exit 0
+          fi
+          CERTS=$("$APKSIGNER" verify --print-certs "$APK" 2>/dev/null || true)
+          DIGEST=$(grep -i 'SHA-256 digest' <<<"$CERTS" | head -1 | awk '{print $NF}')
+          if [ -z "$DIGEST" ]; then
+            echo "could not read a certificate SHA-256 digest — is the APK actually signed?"
+            exit 1
+          fi
+          echo "release cert SHA-256: $DIGEST"
+          if [ -n "$EXPECTED_SHA256" ]; then
+            # Compare normalized (no colons, lowercase) so the stored variable may
+            # come from keytool ("D9:78:...") or apksigner in any casing.
+            NORM_GOT=$(echo "$DIGEST" | tr -d ':' | tr 'A-F' 'a-f')
+            NORM_WANT=$(echo "$EXPECTED_SHA256" | tr -d ':' | tr 'A-F' 'a-f')
+            if [ "$NORM_GOT" != "$NORM_WANT" ]; then
+              echo "FINGERPRINT MISMATCH — expected $EXPECTED_SHA256, got $DIGEST"
+              exit 1
+            fi
+            echo "fingerprint matches the configured release certificate"
+          else
+            echo "::notice::VSK_ANDROID_RELEASE_CERT_SHA256 repo variable not set — record this digest and set it to enforce (#171)"
+          fi
+
       - name: Upload release APK
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: valkyriessh-release-apk-aarch64
           path: apk-out/*.apk
+
+      # Tag pushes only: attach the signed APK to the GitHub release so it shows
+      # up under Releases next to the desktop assets. release.yml (same tag push)
+      # creates that release in parallel — this job's build takes ~20 min so it
+      # usually exists by now, but wait for it rather than assume ordering.
+      - name: Attach APK to GitHub release (tag pushes only)
+        if: startsWith(github.ref, 'refs/tags/')
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          TAG="$GITHUB_REF_NAME"
+          for attempt in $(seq 1 30); do
+            if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+              break
+            fi
+            echo "release $TAG not visible yet (attempt $attempt/30)"
+            sleep 20
+          done
+          gh release upload "$TAG" apk-out/*.apk --clobber --repo "$GITHUB_REPOSITORY"
+          gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json assets --jq '.assets[].name'

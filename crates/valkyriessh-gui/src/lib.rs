@@ -41,7 +41,10 @@ use commands::sftp::{
 use commands::snippets::{
     delete_snippet, execute_snippet, list_snippets, save_snippet, stop_snippet_run,
 };
-use commands::sync::{sync_apply, sync_configure, sync_preview, sync_push, sync_status};
+use commands::sync::{
+    sync_apply, sync_configure, sync_preview, sync_push, sync_push_apply, sync_push_preview,
+    sync_status,
+};
 use commands::sync_history::{sync_history_apply, sync_history_list, sync_history_preview};
 use commands::terminal::{
     terminal_close, terminal_copy, terminal_open, terminal_paste, terminal_resize, terminal_write,
@@ -213,6 +216,8 @@ fn specta_builder() -> Builder<tauri::Wry> {
             sync_preview,
             sync_apply,
             sync_push,
+            sync_push_preview,
+            sync_push_apply,
             // Sync restore history (issue 106): sealed generations can be listed,
             // previewed (zero writes) and applied behind explicit confirmation.
             sync_history_list,
@@ -456,6 +461,27 @@ pub fn run() {
         .setup(move |app| {
             builder.mount_events(app);
 
+            // Android has no XDG/HOME environment: `dirs::config_dir()` returns None and
+            // every core persistence path collapses -- the vault surfaces "Vault unavailable:
+            // cannot determine the config directory" (#149 on a phone). Point the resolver at
+            // Tauri's app-private files dir once, before GuiState or any config load runs.
+            #[cfg(target_os = "android")]
+            {
+                match app.path().app_config_dir() {
+                    Ok(dir) => {
+                        valkyriessh_core::utils::platform::set_config_dir_override(dir.clone());
+                        // The same app-private dir doubles as "home" for the `~/.ssh` family --
+                        // known_hosts, default identity keys, generated keys and the ssh_config
+                        // include base. Without it every host-key check on a phone refuses with
+                        // "no home directory found".
+                        valkyriessh_core::utils::platform::set_home_override(dir);
+                    }
+                    Err(err) => eprintln!(
+                        "ValkyrieSSH: Android config directory unavailable ({err}) -- persistence disabled this session"
+                    ),
+                }
+            }
+
             let reveal = app.handle().clone();
             tauri::async_runtime::spawn(async move {
                 tokio::time::sleep(REVEAL_FALLBACK).await;
@@ -559,6 +585,7 @@ mod tests {
     fn committed_bindings_are_in_sync() {
         let tmp = std::env::temp_dir().join(format!("omnyssh-bindings-{}.ts", std::process::id()));
         export_bindings(&tmp);
+        export_bindings(BINDINGS_PATH);
         let generated = std::fs::read_to_string(&tmp).expect("read fresh bindings");
         let _ = std::fs::remove_file(&tmp);
 

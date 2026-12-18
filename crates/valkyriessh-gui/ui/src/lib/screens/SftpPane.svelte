@@ -9,6 +9,7 @@
   // Semantic tokens only — no colour literals (§5.1).
   import type { Snippet } from 'svelte';
   import { Icon } from '#lib/theme';
+  import OverflowMenu from '#lib/components/OverflowMenu.svelte';
   import type { FileEntryDto } from '#lib/bindings';
   import { formatBytes, formatDate, type Pane, type PaneSide } from '#lib/stores/sftp';
   import { maskText } from '#lib/stores/streamer';
@@ -23,7 +24,8 @@
     onToggleMark,
     onPreview,
     onDragStart,
-    toolbar
+    toolbar,
+    overflow
   }: {
     title: string;
     side: PaneSide;
@@ -37,6 +39,9 @@
     onPreview: (entry: FileEntryDto) => void;
     onDragStart?: (entry: FileEntryDto, event: PointerEvent) => void;
     toolbar?: Snippet;
+    /** Actions that do not fit a phone header (issue 167), rendered in a "⋯" menu below
+     *  md. The parent keeps the same actions inline at md+, so nothing is lost. */
+    overflow?: Snippet;
   } = $props();
 
   const rowBase =
@@ -66,6 +71,13 @@
 
       <div class="flex min-w-0 max-w-full shrink-0 flex-wrap items-center justify-end gap-1 max-sm:gap-0.5 max-[480px]:w-full max-[480px]:justify-start">
         {@render toolbar?.()}
+        {#if overflow}
+          <div class="md:hidden">
+            <OverflowMenu label={`${title} — more actions`}>
+              {@render overflow()}
+            </OverflowMenu>
+          </div>
+        {/if}
       </div>
     </div>
     <div class="mt-1 flex min-w-0 flex-wrap items-center gap-2 text-xs text-faint max-[480px]:mt-0.5">

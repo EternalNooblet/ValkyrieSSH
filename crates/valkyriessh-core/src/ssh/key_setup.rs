@@ -267,7 +267,7 @@ pub async fn generate_key_pair(host_name: &str, key_type: KeyType) -> Result<(Pa
     let sanitized = sanitize_hostname(host_name);
     let key_filename = format!("omnyssh_{}_{}", sanitized, key_type.extension());
 
-    let ssh_dir = dirs::home_dir()
+    let ssh_dir = crate::utils::platform::home_dir()
         .ok_or_else(|| anyhow!("Cannot determine home directory"))?
         .join(".ssh");
 
@@ -407,29 +407,32 @@ pub fn sanitize_hostname(hostname: &str) -> String {
 
 /// Builds the command to append a public key to authorized_keys.
 ///
+/// Returns `Err` when the key is malformed (multi-line content, NUL bytes, or an
+/// unrecognized key type) instead of panicking (#174).
+///
 /// The command creates ~/.ssh if it doesn't exist, appends the key (never overwrites),
 /// and sets correct permissions.
-pub fn build_authorized_keys_command(public_key: &str) -> String {
+pub fn build_authorized_keys_command(public_key: &str) -> anyhow::Result<String> {
     // Validate public key is a single line matching expected SSH format.
     let public_key = public_key.trim();
     if public_key.contains('\n') || public_key.contains('\r') || public_key.contains('\0') {
-        panic!("Public key file contains invalid characters");
+        anyhow::bail!("Public key file contains invalid characters");
     }
     if !public_key.starts_with("ssh-ed25519 ")
         && !public_key.starts_with("ssh-rsa ")
         && !public_key.starts_with("ecdsa-sha2-")
     {
-        panic!("Public key file has unrecognized key type");
+        anyhow::bail!("Public key file has unrecognized key type");
     }
 
     // Escape single quotes in the public key.
     let escaped_key = public_key.replace('\'', "'\\''");
 
-    format!(
+    Ok(format!(
         r#"mkdir -p ~/.ssh && chmod 700 ~/.ssh && \
            echo '{escaped_key}' >> ~/.ssh/authorized_keys && \
            chmod 600 ~/.ssh/authorized_keys"#
-    )
+    ))
 }
 
 /// Builds the command to disable password authentication in sshd_config.
@@ -697,7 +700,8 @@ async fn setup_key_internal(
         anyhow::bail!("Public key file has unrecognized key type");
     }
 
-    let copy_cmd = build_authorized_keys_command(&public_key_content);
+    // build_authorized_keys_command re-validates and propagates Err for malformed keys (#174).
+    let copy_cmd = build_authorized_keys_command(&public_key_content)?;
     match time::timeout(STEP_TIMEOUT, password_session.run_command(&copy_cmd)).await {
         Ok(Ok(_)) => {
             machine.step_result(KeySetupStep::CopyPublicKey, Ok(()));
@@ -1119,7 +1123,7 @@ mod tests {
     #[test]
     fn test_authorized_keys_command_escapes_quotes() {
         let pubkey = "ssh-ed25519 AAAA... user's key";
-        let cmd = build_authorized_keys_command(pubkey);
+        let cmd = build_authorized_keys_command(pubkey).expect("valid key should build");
 
         // Should escape single quotes.
         assert!(cmd.contains("user'\\''s"));
@@ -1127,6 +1131,15 @@ mod tests {
         assert!(cmd.contains(">> ~/.ssh/authorized_keys"));
         // Should NOT use > (overwrite).
         assert!(!cmd.contains(" > ~/.ssh/authorized_keys"));
+    }
+
+    #[test]
+    fn test_authorized_keys_command_rejects_malformed_keys() {
+        // #174: malformed keys must return Err, never panic.
+        assert!(build_authorized_keys_command("ssh-ed25519 AAAA\nsecond line").is_err());
+        assert!(build_authorized_keys_command("ssh-ed25519 AAAA\rmore").is_err());
+        assert!(build_authorized_keys_command("garbage without type prefix").is_err());
+        assert!(build_authorized_keys_command("").is_err());
     }
 
     #[test]

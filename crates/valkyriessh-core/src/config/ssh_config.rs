@@ -80,7 +80,7 @@ pub fn load_from_file(path: &Path) -> anyhow::Result<Vec<Host>> {
 /// `~/.ssh` — where `ssh_config(5)` resolves a relative `Include` in a user
 /// configuration. Never the process working directory.
 fn default_include_base() -> Option<PathBuf> {
-    dirs::home_dir().map(|h| h.join(".ssh"))
+    crate::utils::platform::home_dir().map(|h| h.join(".ssh"))
 }
 
 // ---------------------------------------------------------------------------
@@ -444,12 +444,12 @@ fn split_kv(line: &str) -> Option<(&str, &str)> {
 /// Expands a leading `~/` to the user's home directory.
 fn expand_tilde(s: &str) -> String {
     if let Some(rest) = s.strip_prefix("~/") {
-        if let Some(home) = dirs::home_dir() {
+        if let Some(home) = crate::utils::platform::home_dir() {
             return home.join(rest).to_string_lossy().into_owned();
         }
     }
     if s == "~" {
-        if let Some(home) = dirs::home_dir() {
+        if let Some(home) = crate::utils::platform::home_dir() {
             return home.to_string_lossy().into_owned();
         }
     }

@@ -80,7 +80,7 @@ fn without_verbatim_prefix(path: String) -> String {
 
 fn expand_tilde(path: &str) -> String {
     if path.starts_with("~/") || path == "~" {
-        if let Some(home) = dirs::home_dir() {
+        if let Some(home) = crate::utils::platform::home_dir() {
             return path.replacen('~', &home.to_string_lossy(), 1);
         }
     }

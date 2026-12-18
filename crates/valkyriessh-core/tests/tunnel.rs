@@ -34,6 +34,9 @@ fn isolate_home() {
         let home = tempfile::tempdir().expect("tempdir").keep();
         std::env::set_var("HOME", &home);
         std::env::set_var("USERPROFILE", &home);
+        // dirs 5 asks the shell for FOLDERID_Profile on Windows and never reads
+        // the env vars above — the seam is what every ~ path in the app goes through.
+        valkyriessh_core::utils::platform::set_home_override(home.clone());
         std::env::remove_var("SSH_AUTH_SOCK");
         let (hk_tx, mut hk_rx) = tokio::sync::mpsc::channel(32);
         valkyriessh_core::ssh::host_key::register_prompter(hk_tx);
@@ -649,7 +652,8 @@ async fn a_changed_host_key_fails_without_a_retry() {
     isolate_home();
     let (server, _) = ssh_server().await;
     let impostor = ed25519().public_key().clone();
-    let known_hosts = std::env::home_dir()
+    // Resolve through the same seam the app uses; env alone cannot steer dirs on Windows.
+    let known_hosts = valkyriessh_core::utils::platform::home_dir()
         .expect("home")
         .join(".ssh")
         .join("known_hosts");

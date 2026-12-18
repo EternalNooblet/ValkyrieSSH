@@ -945,11 +945,11 @@ impl Cancels {
     fn register_transfer(&self, id: TransferId) {
         self.pending_transfers
             .lock()
-            .expect("SFTP transfer lock poisoned")
+            .unwrap_or_else(|poisoned| poisoned.into_inner())
             .insert(id);
         self.cancelled_transfers
             .lock()
-            .expect("SFTP transfer lock poisoned")
+            .unwrap_or_else(|poisoned| poisoned.into_inner())
             .remove(&id);
     }
 
@@ -957,11 +957,11 @@ impl Cancels {
         let pending = self
             .pending_transfers
             .lock()
-            .expect("SFTP transfer lock poisoned");
+            .unwrap_or_else(|poisoned| poisoned.into_inner());
         if pending.contains(&id) {
             self.cancelled_transfers
                 .lock()
-                .expect("SFTP transfer lock poisoned")
+                .unwrap_or_else(|poisoned| poisoned.into_inner())
                 .insert(id);
             self.transfer_changed.notify_one();
         }
@@ -971,7 +971,7 @@ impl Cancels {
         id.is_some_and(|id| {
             self.cancelled_transfers
                 .lock()
-                .expect("SFTP transfer lock poisoned")
+                .unwrap_or_else(|poisoned| poisoned.into_inner())
                 .contains(&id)
         })
     }
@@ -979,11 +979,11 @@ impl Cancels {
     fn finish_transfer(&self, id: TransferId) {
         self.pending_transfers
             .lock()
-            .expect("SFTP transfer lock poisoned")
+            .unwrap_or_else(|poisoned| poisoned.into_inner())
             .remove(&id);
         self.cancelled_transfers
             .lock()
-            .expect("SFTP transfer lock poisoned")
+            .unwrap_or_else(|poisoned| poisoned.into_inner())
             .remove(&id);
     }
 }

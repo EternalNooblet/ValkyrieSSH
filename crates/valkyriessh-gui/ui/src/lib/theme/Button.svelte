@@ -15,11 +15,11 @@
     children
   }: {
     variant?: Variant;
+    class?: string;
     type?: 'button' | 'submit';
     disabled?: boolean;
     title?: string;
     onclick?: (event: MouseEvent) => void;
-    class?: string;
     children: Snippet;
   } = $props();
 

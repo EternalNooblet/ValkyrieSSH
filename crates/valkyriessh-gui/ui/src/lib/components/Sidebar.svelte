@@ -15,7 +15,14 @@
     sessionStatusDot,
     type SessionKind
   } from '#lib/stores/sessions';
-  import { sidebarCollapsed } from '#lib/stores/ui';
+  import { derived } from 'svelte/store';
+  import { sidebarEffectiveCollapsed, toggleSidebar } from '#lib/stores/ui';
+
+  // issue 167: the rail/label split follows the *effective* width — auto-collapsed to the
+  // icon rail on phone viewports (compact navigation that stays reachable while
+  // collapsed) unless the user explicitly chose otherwise. The toggle records a
+  // deliberate choice, so it wins from then on at every width.
+  const sidebarCollapsed = derived(sidebarEffectiveCollapsed, (collapsed) => collapsed);
   import { spawnSession, requestCloseSession } from '#lib/stores/navigation';
   import { palette } from '#lib/stores/palette';
   import { support } from '#lib/stores/support';
@@ -56,7 +63,10 @@
     { kind: 'terminal', key: 'nav.terminal', icon: 'terminal' }
   ];
 
-  const rowBase = 'flex w-full items-center gap-3 rounded-lg px-3 py-2 text-sm transition';
+  // max-md:min-h-11 keeps every primary row at the ~44px touch-target floor on
+  // phones (issue 167); desktop rows keep their compact padding.
+  const rowBase =
+    'flex w-full items-center gap-3 rounded-lg px-3 py-2 text-sm transition max-md:min-h-11';
   // The ring belongs on the focusable element, so it is applied to buttons only —
   // never the session-row wrapper div, where :focus-visible can never match.
   const focusRing = 'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus';
@@ -75,7 +85,7 @@
        fold the sessions list into the nav scroll once height is scarce, so the
        five entry points and the four footer buttons can never overlap. -->
   <header
-    class="sidebar-header flex shrink-0 items-center gap-2.5 px-3 py-4 {$sidebarCollapsed
+    class="sidebar-header flex shrink-0 items-center gap-2.5 px-3 py-4 max-sm:pt-10 {$sidebarCollapsed
       ? 'justify-center'
       : ''}"
   >
@@ -85,8 +95,9 @@
     {/if}
     <Button
       variant="icon"
+      class="max-sm:h-12 max-sm:w-12"
       title={tr($sidebarCollapsed ? 'sidebar.expand' : 'sidebar.collapse')}
-      onclick={() => sidebarCollapsed.toggle()}
+      onclick={() => toggleSidebar()}
     >
       <Icon name={$sidebarCollapsed ? 'expand' : 'collapse'} />
     </Button>
@@ -192,14 +203,19 @@
     <!-- Support/about overlay: free + open-source note and the two ways to help.
          Opens a modal, not a screen, so it holds no highlight and never becomes the
          active entity (§2). Sits left of the gear, icon-only so it survives collapse. -->
-    <Button variant="icon" title={tr('footer.support')} onclick={() => support.open()}>
+    <Button
+      variant="icon"
+      class="max-md:h-11 max-md:w-11"
+      title={tr('footer.support')}
+      onclick={() => support.open()}
+    >
       <Icon name="telegram" />
     </Button>
     <!-- Settings is a selector-like screen; the gear holds the active highlight like
          Dashboard/Snippets do, and stays icon-only so it survives collapse (§5.1). -->
     <button
       type="button"
-      class="grid h-9 w-9 place-items-center rounded-full transition {focusRing} {$activeEntity.kind ===
+      class="grid h-9 w-9 max-md:h-11 max-md:w-11 place-items-center rounded-full transition {focusRing} {$activeEntity.kind ===
       'settings'
         ? 'bg-accent text-accent-fg'
         : 'text-muted hover:bg-surface-inset hover:text-fg'}"

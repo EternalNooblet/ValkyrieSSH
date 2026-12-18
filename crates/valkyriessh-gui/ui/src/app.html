@@ -3,7 +3,9 @@
   <head>
     <meta charset="utf-8" />
     <link rel="icon" type="image/png" href="%sveltekit.assets%/valkyrie-icon.png" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <!-- viewport-fit=cover lets the webview extend under the Android status/nav bars;
+         AppShell.svelte then pads by env(safe-area-inset-*) so nothing hides behind them. -->
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <script>
       // No-FOUC: paint the persisted theme before first frame. Mirrors the
       // localStorage copy the theme store keeps; defaults to dark (tech-gui.md §5.1).

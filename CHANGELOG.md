@@ -11,6 +11,65 @@ Versions follow [Semantic Versioning](https://semver.org/).
 
 ---
 
+## 2.8.0 (2026-12-18)
+
+### Added
+- **Push preview for outgoing cloud sync** — preview the exact push plan before it overwrites anything; every planned change is bound to one fingerprint and `sync_push_apply` refuses a plan that changed since the preview. The Settings cloud-sync section gains the Preview push → Confirm flow mirroring the import preview (#170).
+- **Device-bound vault layer** — on Android the vault master-key material can optionally be wrapped with an OS-Keystore-stored device key (`vault_device::DeviceVaultLayer`). Additive over FileVault: the blob and disk layout are untouched, the master password stays the recovery path, keystore invalidation surfaces as a typed signal with an explicit recovery route — never a silent reset (#172, in-repo portion; physical-device proof remains #96 phase 4).
+
+### Changed
+- **Honest periodic-sync labeling** — the opt-in background timer is now labeled and described as active only while the app runs; on Android it pauses when the app is backgrounded. Durable OS scheduling (WorkManager bridge) is deferred until it can be verified on a physical device (#169).
+- **Phone-first shell** — an overflow (⋯) menu carries SFTP actions on narrow screens, sidebar collapse state survives viewport changes, and 375×667 layouts have no horizontal overflow; covered by a new mobile e2e spec across five phone viewports (#167).
+
+---
+
+## 2.7.6 (2026-12-18)
+
+### Fixed
+- **Key setup no longer panics on malformed keys (#174):** `build_authorized_keys_command` returns a normal error ("not valid public-key content", "unrecognized key type") when the copied public-key file contains garbage, instead of crashing the app; callers surface it as a regular failure message. Unit test covers garbage input.
+- **Recoverable lock poisoning in GUI and SFTP (#175):** all 83 `expect("… lock poisoned")` sites across the GUI state (hosts, groups, settings, tags, sessions, transfers), SFTP command queue and vault commands now recover the guard via `PoisonError::into_inner` — a panicked background worker no longer takes down host editing, file browsing or credential storage.
+
+### Kept as-is
+- The `getrandom` fail-fast in the encrypted vault (#175 note) stays deliberately: losing the OS entropy source is unrecoverable for a vault, so aborting with a clear message beats silent degradation. Rationale recorded on the issue.
+
+---
+
+## 2.7.5 (2026-12-17)
+
+### Added
+- **Mobile edge-to-edge fullscreen (#36a62b7):** the webview extends under Android's system bars (`viewport-fit=cover`) while all app chrome is inset by the safe area — status-bar and gesture regions no longer cover top buttons or overflow controls. Insets are zero on desktop, so desktop layouts are untouched.
+- **Signed APK attached automatically (#7982121):** tag pushes attach the signed release APK (`Valkyriessh(<version>).apk`) to the GitHub Release — no manual attachment afterwards.
+
+### Changed
+- **Cloud-sync wording (#192c675):** actions are labelled by direction — "Save this device to cloud" uploads, "Preview import from cloud" pulls-and-reviews before applying — with busy/disabled feedback while an operation runs; the Updates section sits back at the bottom of Settings.
+- **Sync-key clarity hint (#36a62b7):** the Session sync key field states it must be the same phrase on every device and is independent of the vault master password. AI assistant action rows wrap within the settings-menu width instead of overflowing.
+
+### Fixed
+- **Phone SFTP & host-editor overflow (#168, #173/fd5bb19):** SFTP dialogs size viewport-relative (`min(…rem, calc(100vw - 2rem))`) instead of fixed pixels; dialog footer rows (delete confirm, create folder, rename) wrap or stack on narrow screens — the delete-confirm buttons were previously bare inline elements outside any footer row; host-editor port-forwarding rows reflow to two columns on small screens.
+
+---
+
+## 2.7.4 (2026-12-17)
+
+### Fixed
+- **Android vault available (#43f5ae1):** the encrypted credential vault resolves its config directory through the Tauri path API on mobile, so creating/unlocking a vault no longer fails with "cannot determine the config directory".
+- **Android ~/.ssh resolution (#89fea6d):** all home-relative paths (known_hosts, ssh_config includes, identity files, generated keys, session defaults) resolve via an injected home-directory override; adding a host no longer aborts with "~/.ssh/known_hosts is unreadable (no home directory found)". Desktop behaviour unchanged.
+- **Android portrait UI (7084b0d):** bigger sidebar collapse toggle below the camera dot, stacked right-click host picker, and settings auto-collapses the left bar on narrow screens.
+
+---
+
+## 2.7.3 (2026-12-17)
+
+### Added
+- **Vault-stored assistant API key (#149):** the optional AI assistant's provider API key can be stored in the encrypted vault instead of plaintext configuration.
+- **Android release-APK pipeline (#163/#165):** CI builds a V2-signed RELEASE-variant APK (~9 MB, optimized and stripped) and attaches it to GitHub releases as `Valkyriessh(<version>).apk`.
+
+### Fixed
+- **Sync apply matches preview (#150):** applying a cloud-sync update now uses the same merged manifest that was shown in the preview.
+- **Selective sync enforced everywhere (#151):** pull, preview and apply all honour the selective-sync category settings.
+
+---
+
 ## 2.7.1 (2026-12-16)
 
 ### Added

@@ -57,6 +57,7 @@ No account, no login screen, no telemetry. The app opens with an empty dashboard
 ### Updating
 - **Desktop GUI:** Open **Settings → Check for updates** (or click the update banner when it appears) to download the latest installer directly from [Releases](https://github.com/mwbreur/ValkyrieSSH/releases/latest). On Windows, run the new `ValkyrieSSH-x86_64-setup.exe` over your existing install — your hosts, settings, thresholds, and saved tabs are preserved.
 - **macOS / Linux script:** Re-run `curl -fsSL https://raw.githubusercontent.com/mwbreur/ValkyrieSSH/main/install.sh | sh` (add `-s -- --tui` for TUI).
+- **Android:** every GitHub Release attaches a V2-signed `Valkyriessh(<version>).apk` — download it on the phone and sideload; updates install over the previous build because releases share one signing key.
 
 ---
 
@@ -107,7 +108,7 @@ Swaps every real IP on screen for a fake one. Record a demo or share your screen
 Both light and dark themes ship in the app (switch from the sidebar), along with built-in **English / Simplified Chinese (`zh-CN`)** language switching in Settings.
 
 ### Optional encrypted cloud config sync
-Disabled by default. Sync selected manually added host records (passwords excluded), UI/confirmation preferences, and vault reference names across machines using a **Local folder** or **WebDAV** backend (HTTPS required for remote endpoints). **Snippets, vault secrets, and master passwords are not synced.** Payloads are sealed client-side as opaque AES-256-GCM envelopes before leaving your machine. Choose which entry categories to sync in Settings; optional background sync only pushes selected entries, while pulls always remain preview-and-confirm.
+Disabled by default. Sync selected manually added host records (passwords excluded), UI/confirmation preferences, and vault reference names across machines using a **Local folder** or **WebDAV** backend (HTTPS required for remote endpoints). **Snippets, vault secrets, and master passwords are not synced.** Payloads are sealed client-side as opaque AES-256-GCM envelopes before leaving your machine. Choose which entry categories to sync in Settings; optional background sync only pushes selected entries, while pulls always remain preview-and-confirm. Actions are named by direction — **Save this device to cloud** uploads this machine, **Preview import from cloud** reviews what another device pushed before you apply it — and every operation shows busy/disabled feedback while it runs. The **Session sync key** must be the same phrase on every device: it seals the payloads client-side, is entered per call and never stored, and is independent of your vault master password.
 
 The desktop app's Settings also exposes locally encrypted restore points created after successful pushes. Review a generation's contents before restoring; overwrites and removals require explicit confirmation.
 
@@ -119,6 +120,9 @@ Around 130 MB of RAM with several sessions open, on a 20 MB download. Termius on
 
 ### Portable mode (USB installs)
 Drop an empty marker file — `VSK-PORTRABLE.txt` or `Portable.dat` — next to the executable and ValkyrieSSH runs portable: all settings and state (`config.toml`, `hosts.toml`, `snippets.toml`, `vault.bin` and the rolling log) are stored beside the binary instead of in the platform config directories, so a USB stick carries your whole setup. Without the marker, nothing changes — files stay where they always were.
+
+### Android app (demo builds)
+A Tauri scaffold builds ValkyrieSSH for Android, and CI ships a V2-signed **release APK** with every GitHub Release (`Valkyriessh(<version>).apk`) — sideload it over the previous build. The phone shell runs edge-to-edge with safe-area-aware chrome (system bars never cover top buttons), and dialogs, the host editor's port-forwarding rows and settings menus adapt to narrow screens. Cloud sync behaves as on desktop: same WebDAV endpoint (LAN, Tailscale or public) with the **same Session sync key** on every device.
 
 ---
 

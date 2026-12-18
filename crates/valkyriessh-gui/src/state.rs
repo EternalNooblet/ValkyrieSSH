@@ -153,6 +153,12 @@ pub struct GuiState {
     /// demands a fresh preview instead of silently applying something else.
     /// Cleared after a successful apply; gone when the process exits.
     preview_fingerprint: Arc<Mutex<Option<String>>>,
+    /// Fingerprint of the OUTGOING push plan the user last confirmed through the
+    /// push Preview (issue #170): memory only, per run — the outgoing mirror of
+    /// `preview_fingerprint`. `sync_push_apply` recomputes the effective plan and
+    /// proceeds only while it matches this fingerprint. Cleared after apply or a
+    /// no-op round; gone when the process exits.
+    push_preview_fingerprint: Arc<Mutex<Option<String>>>,
     /// Shared engine channel the bridge drains; cloned to `PollManager`/`PtyManager`.
     engine_tx: mpsc::Sender<CoreEvent>,
 }
@@ -184,13 +190,17 @@ impl GuiState {
             vault_declined: AtomicBool::new(false),
             sync_key: Arc::new(Mutex::new(None)),
             preview_fingerprint: Arc::new(Mutex::new(None)),
+            push_preview_fingerprint: Arc::new(Mutex::new(None)),
             engine_tx,
         }
     }
 
     /// Replace the host cache with a freshly loaded list.
     pub fn set_hosts(&self, hosts: Vec<Host>) {
-        *self.hosts.write().expect("hosts lock poisoned") = hosts;
+        *self
+            .hosts
+            .write()
+            .unwrap_or_else(|poisoned| poisoned.into_inner()) = hosts;
     }
 
     /// Clone the shared engine sender for a command that drives the core directly and
@@ -204,14 +214,17 @@ impl GuiState {
     /// persisted anywhere; used solely by the opt-in background periodic sync and gone
     /// when the process exits.
     pub fn set_sync_key(&self, key: &str) {
-        *self.sync_key.lock().expect("sync-key lock poisoned") = Some(key.to_string());
+        *self
+            .sync_key
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner()) = Some(key.to_string());
     }
 
     /// Snapshot of this run's session sync key, if one was entered (issue #99).
     pub fn sync_key_snapshot(&self) -> Option<String> {
         self.sync_key
             .lock()
-            .expect("sync-key lock poisoned")
+            .unwrap_or_else(|poisoned| poisoned.into_inner())
             .clone()
     }
 
@@ -221,14 +234,14 @@ impl GuiState {
         *self
             .preview_fingerprint
             .lock()
-            .expect("preview-fingerprint lock poisoned") = Some(fingerprint.to_string());
+            .unwrap_or_else(|poisoned| poisoned.into_inner()) = Some(fingerprint.to_string());
     }
 
     /// Snapshot of the previewed-plan fingerprint, if a preview ran this run.
     pub fn preview_fingerprint(&self) -> Option<String> {
         self.preview_fingerprint
             .lock()
-            .expect("preview-fingerprint lock poisoned")
+            .unwrap_or_else(|poisoned| poisoned.into_inner())
             .clone()
     }
 
@@ -238,14 +251,40 @@ impl GuiState {
         *self
             .preview_fingerprint
             .lock()
-            .expect("preview-fingerprint lock poisoned") = None;
+            .unwrap_or_else(|poisoned| poisoned.into_inner()) = None;
+    }
+
+    /// Record the fingerprint of the push plan just previewed (issue #170). Memory
+    /// only — never persisted; `sync_push_apply` binds its confirmation to it.
+    pub fn set_push_preview_fingerprint(&self, fingerprint: &str) {
+        *self
+            .push_preview_fingerprint
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner()) = Some(fingerprint.to_string());
+    }
+
+    /// Snapshot of the previewed push-plan fingerprint, if a push preview ran this run.
+    pub fn push_preview_fingerprint(&self) -> Option<String> {
+        self.push_preview_fingerprint
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner())
+            .clone()
+    }
+
+    /// Drop the push fingerprint after an applied (or no-op) push: a second apply
+    /// needs a fresh preview, because remote state just moved.
+    pub fn clear_push_preview_fingerprint(&self) {
+        *self
+            .push_preview_fingerprint
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner()) = None;
     }
 
     /// Snapshot the cached hosts as wire DTOs (secret fields dropped by the map).
     pub fn host_dtos(&self) -> Vec<HostDto> {
         self.hosts
             .read()
-            .expect("hosts lock poisoned")
+            .unwrap_or_else(|poisoned| poisoned.into_inner())
             .iter()
             .map(HostDto::from)
             .collect()
@@ -255,7 +294,10 @@ impl GuiState {
     /// execute, key setup). Secret material rides along here and never crosses the
     /// IPC boundary. Unknown names are skipped; order follows `names`.
     pub fn hosts_by_name(&self, names: &[String]) -> Vec<Host> {
-        let hosts = self.hosts.read().expect("hosts lock poisoned");
+        let hosts = self
+            .hosts
+            .read()
+            .unwrap_or_else(|poisoned| poisoned.into_inner());
         names
             .iter()
             .filter_map(|name| hosts.iter().find(|h| &h.name == name).cloned())
@@ -267,7 +309,7 @@ impl GuiState {
     pub fn host_by_name(&self, name: &str) -> Option<Host> {
         self.hosts
             .read()
-            .expect("hosts lock poisoned")
+            .unwrap_or_else(|poisoned| poisoned.into_inner())
             .iter()
             .find(|h| h.name == name)
             .cloned()
@@ -276,7 +318,12 @@ impl GuiState {
     /// Trigger an immediate metric poll of every host (tech-gui.md §4.2). A no-op if
     /// the pollers have not started yet. Non-blocking — it only nudges the poller tasks.
     pub fn refresh_metrics(&self) {
-        if let Some(poll) = self.poll.lock().expect("poll lock poisoned").as_ref() {
+        if let Some(poll) = self
+            .poll
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner())
+            .as_ref()
+        {
             poll.refresh_all();
         }
     }
@@ -302,7 +349,12 @@ impl GuiState {
     /// file on disk and whether it is unlocked in this session. A missing slot (no
     /// config directory) yields both false.
     pub fn vault_status(&self) -> (bool, bool) {
-        match self.vault.lock().expect("vault lock poisoned").as_ref() {
+        match self
+            .vault
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner())
+            .as_ref()
+        {
             Some(vault) => (vault.is_initialized(), vault.is_unlocked()),
             None => (false, false),
         }
@@ -310,7 +362,12 @@ impl GuiState {
 
     /// Drop the session key; the blob stays on disk.
     pub fn vault_lock(&self) {
-        if let Some(vault) = self.vault.lock().expect("vault lock poisoned").as_mut() {
+        if let Some(vault) = self
+            .vault
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner())
+            .as_mut()
+        {
             vault.lock();
         }
     }
@@ -318,7 +375,10 @@ impl GuiState {
     /// The stored secret for `name`, only while the vault is unlocked; a locked,
     /// missing or failing lookup yields `None` so callers degrade to no-secret.
     pub fn vault_lookup(&self, name: &str) -> Option<String> {
-        let slot = self.vault.lock().expect("vault lock poisoned");
+        let slot = self
+            .vault
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner());
         match slot.as_ref() {
             Some(vault) if vault.is_unlocked() => vault.lookup(name).ok().flatten(),
             _ => None,
@@ -329,7 +389,10 @@ impl GuiState {
     /// cloud-sync push filters secrets upstream — `crate::user_sync` — so nothing
     /// here crosses the IPC boundary).
     pub fn host_records(&self) -> Vec<Host> {
-        self.hosts.read().expect("hosts lock poisoned").clone()
+        self.hosts
+            .read()
+            .unwrap_or_else(|poisoned| poisoned.into_inner())
+            .clone()
     }
 
     /// Names of hosts that have a secret in this session's *unlocked* vault —
@@ -340,7 +403,10 @@ impl GuiState {
     /// host records happen to be loaded. A locked or unavailable vault yields
     /// an empty list.
     pub fn vault_reference_names(&self) -> Vec<String> {
-        let slot = self.vault.lock().expect("vault lock poisoned");
+        let slot = self
+            .vault
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner());
         match slot.as_ref() {
             Some(vault) if vault.is_unlocked() => vault.enumerate().unwrap_or_default(),
             _ => Vec::new(),
@@ -361,7 +427,10 @@ impl GuiState {
     /// Store `secret` for `host` in the vault; `Err` carries the vault's own message
     /// (never the secret). Callers gate on [`Self::vault_status`] first.
     pub fn vault_store(&self, host: &str, secret: &str) -> Result<(), String> {
-        let mut slot = self.vault.lock().expect("vault lock poisoned");
+        let mut slot = self
+            .vault
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner());
         match slot.as_mut() {
             Some(vault) => vault.store(host, secret).map_err(|e| e.to_string()),
             None => Err("Vault unavailable: cannot determine the config directory".to_string()),
@@ -409,7 +478,10 @@ impl GuiState {
     /// second `hosts.toml` write and clobbering the progress panel (§4.2). Paired with
     /// `end_key_setup`, called on every terminal outcome of the run.
     pub fn try_begin_key_setup(&self, host: &str) -> Result<(), String> {
-        let mut slot = self.key_setup.lock().expect("key_setup lock poisoned");
+        let mut slot = self
+            .key_setup
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner());
         if let Some(active) = slot.as_ref() {
             return Err(format!("Key setup is already running for '{active}'"));
         }
@@ -419,7 +491,10 @@ impl GuiState {
 
     /// Release the key-setup slot when a run reaches any terminal outcome.
     pub fn end_key_setup(&self) {
-        *self.key_setup.lock().expect("key_setup lock poisoned") = None;
+        *self
+            .key_setup
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner()) = None;
     }
 
     /// Claim the one-shot startup update check: `true` exactly once, on the first call.
@@ -434,8 +509,15 @@ impl GuiState {
     /// Start (or restart) the pollers for the cached hosts. Must run inside the
     /// Tauri async runtime — `PollManager::start` spawns tokio tasks (§3.4).
     pub fn restart_pollers(&self) {
-        let hosts = self.hosts.read().expect("hosts lock poisoned").clone();
-        let mut poll = self.poll.lock().expect("poll lock poisoned");
+        let hosts = self
+            .hosts
+            .read()
+            .unwrap_or_else(|poisoned| poisoned.into_inner())
+            .clone();
+        let mut poll = self
+            .poll
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner());
         if let Some(old) = poll.take() {
             old.shutdown();
         }
@@ -457,7 +539,7 @@ impl GuiState {
         }
         self.tunnels
             .lock()
-            .expect("tunnels lock poisoned")
+            .unwrap_or_else(|poisoned| poisoned.into_inner())
             .start(host);
         Ok(())
     }
@@ -466,17 +548,21 @@ impl GuiState {
     pub fn stop_tunnel(&self, name: &str) {
         self.tunnels
             .lock()
-            .expect("tunnels lock poisoned")
+            .unwrap_or_else(|poisoned| poisoned.into_inner())
             .stop(name);
     }
 
     /// Apply a reloaded host list to the running tunnels: restart the ones whose
     /// connection or rules changed, stop the ones whose host or rules are gone.
     pub fn sync_tunnels(&self) {
-        let hosts = self.hosts.read().expect("hosts lock poisoned").clone();
+        let hosts = self
+            .hosts
+            .read()
+            .unwrap_or_else(|poisoned| poisoned.into_inner())
+            .clone();
         self.tunnels
             .lock()
-            .expect("tunnels lock poisoned")
+            .unwrap_or_else(|poisoned| poisoned.into_inner())
             .sync(&hosts);
     }
 
@@ -491,10 +577,14 @@ impl GuiState {
         {
             return;
         }
-        let hosts = self.hosts.read().expect("hosts lock poisoned").clone();
+        let hosts = self
+            .hosts
+            .read()
+            .unwrap_or_else(|poisoned| poisoned.into_inner())
+            .clone();
         self.tunnels
             .lock()
-            .expect("tunnels lock poisoned")
+            .unwrap_or_else(|poisoned| poisoned.into_inner())
             .autostart(&hosts);
     }
 
@@ -509,7 +599,7 @@ impl GuiState {
         let mut statuses = self
             .tunnel_statuses
             .lock()
-            .expect("tunnel_statuses lock poisoned");
+            .unwrap_or_else(|poisoned| poisoned.into_inner());
         if matches!(status, TunnelStatusDto::Stopped) {
             statuses.remove(host_name);
         } else {
@@ -525,14 +615,14 @@ impl GuiState {
         let names: Vec<String> = self
             .hosts
             .read()
-            .expect("hosts lock poisoned")
+            .unwrap_or_else(|poisoned| poisoned.into_inner())
             .iter()
             .map(|h| h.name.clone())
             .collect();
         let mut statuses = self
             .tunnel_statuses
             .lock()
-            .expect("tunnel_statuses lock poisoned");
+            .unwrap_or_else(|poisoned| poisoned.into_inner());
         statuses.retain(|name, _| names.contains(name));
         for (name, status) in statuses.iter() {
             emit(name, status);
@@ -553,7 +643,7 @@ impl GuiState {
         let host = self
             .hosts
             .read()
-            .expect("hosts lock poisoned")
+            .unwrap_or_else(|poisoned| poisoned.into_inner())
             .iter()
             .find(|h| h.name == host_name)
             .cloned()
@@ -561,17 +651,17 @@ impl GuiState {
         let inner = self
             .pty
             .lock()
-            .expect("pty lock poisoned")
+            .unwrap_or_else(|poisoned| poisoned.into_inner())
             .open(&host, cols, rows, self.engine_tx.clone())
             .map_err(|e| e.to_string())?;
         self.term_channels
             .lock()
-            .expect("term_channels lock poisoned")
+            .unwrap_or_else(|poisoned| poisoned.into_inner())
             .insert(inner, channel);
         Ok(self
             .sessions
             .lock()
-            .expect("sessions lock poisoned")
+            .unwrap_or_else(|poisoned| poisoned.into_inner())
             .register_terminal(inner))
     }
 
@@ -582,10 +672,13 @@ impl GuiState {
         let inner = self
             .sessions
             .lock()
-            .expect("sessions lock poisoned")
+            .unwrap_or_else(|poisoned| poisoned.into_inner())
             .pty_inner(public);
         if let Some(inner) = inner {
-            let mut pty = self.pty.lock().expect("pty lock poisoned");
+            let mut pty = self
+                .pty
+                .lock()
+                .unwrap_or_else(|poisoned| poisoned.into_inner());
             f(&mut pty, inner);
         }
     }
@@ -611,13 +704,16 @@ impl GuiState {
         let inner = self
             .sessions
             .lock()
-            .expect("sessions lock poisoned")
+            .unwrap_or_else(|poisoned| poisoned.into_inner())
             .remove_by_public(public);
         if let Some(inner) = inner {
-            self.pty.lock().expect("pty lock poisoned").close(inner);
+            self.pty
+                .lock()
+                .unwrap_or_else(|poisoned| poisoned.into_inner())
+                .close(inner);
             self.term_channels
                 .lock()
-                .expect("term_channels lock poisoned")
+                .unwrap_or_else(|poisoned| poisoned.into_inner())
                 .remove(&inner);
         }
     }
@@ -629,7 +725,7 @@ impl GuiState {
         let channel = self
             .term_channels
             .lock()
-            .expect("term_channels lock poisoned")
+            .unwrap_or_else(|poisoned| poisoned.into_inner())
             .get(&inner)
             .cloned();
         channel.is_some_and(|channel| channel.send(TerminalBytes(bytes)).is_ok())
@@ -645,12 +741,15 @@ impl GuiState {
         let public = self
             .sessions
             .lock()
-            .expect("sessions lock poisoned")
+            .unwrap_or_else(|poisoned| poisoned.into_inner())
             .remove_by_pty(inner);
-        self.pty.lock().expect("pty lock poisoned").close(inner);
+        self.pty
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner())
+            .close(inner);
         self.term_channels
             .lock()
-            .expect("term_channels lock poisoned")
+            .unwrap_or_else(|poisoned| poisoned.into_inner())
             .remove(&inner);
         public
     }
@@ -661,11 +760,11 @@ impl GuiState {
         let id = self
             .sessions
             .lock()
-            .expect("sessions lock poisoned")
+            .unwrap_or_else(|poisoned| poisoned.into_inner())
             .allocate();
         self.sftp
             .lock()
-            .expect("sftp lock poisoned")
+            .unwrap_or_else(|poisoned| poisoned.into_inner())
             .insert(id, manager);
         id
     }
@@ -675,7 +774,7 @@ impl GuiState {
     pub fn send_sftp(&self, session_id: SessionId, cmd: SftpCommand) -> bool {
         self.sftp
             .lock()
-            .expect("sftp lock poisoned")
+            .unwrap_or_else(|poisoned| poisoned.into_inner())
             .get(&session_id)
             .is_some_and(|manager| manager.send(cmd))
     }
@@ -727,7 +826,7 @@ impl GuiState {
     pub fn transfer_queue_items(&self) -> Vec<QueueItem> {
         self.queue
             .lock()
-            .expect("queue lock poisoned")
+            .unwrap_or_else(|poisoned| poisoned.into_inner())
             .items()
             .to_vec()
     }
@@ -735,7 +834,10 @@ impl GuiState {
     /// Manually retry a cancelled transfer (issue #12). Returns false for unknown
     /// ids or items that are not cancelled.
     pub fn retry_transfer(&self, id: u64) -> bool {
-        self.queue.lock().expect("queue lock poisoned").retry(id)
+        self.queue
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner())
+            .retry(id)
     }
 
     /// Remove finished transfers from the queue history (issue #12).
@@ -746,7 +848,7 @@ impl GuiState {
         let droppable: Vec<u64> = self
             .queue
             .lock()
-            .expect("queue lock poisoned")
+            .unwrap_or_else(|poisoned| poisoned.into_inner())
             .items()
             .iter()
             .filter(|i| {
@@ -756,7 +858,7 @@ impl GuiState {
             .collect();
         self.queue
             .lock()
-            .expect("queue lock poisoned")
+            .unwrap_or_else(|poisoned| poisoned.into_inner())
             .clear_finished();
         for item_id in droppable {
             self.release_queue_routing(item_id);
@@ -769,12 +871,12 @@ impl GuiState {
     pub fn register_queue_item(&self, item_id: u64, transfer_id: TransferId) {
         self.queue_item_of_transfer
             .lock()
-            .expect("queue_item_of_transfer lock poisoned")
+            .unwrap_or_else(|poisoned| poisoned.into_inner())
             .insert(transfer_id, item_id);
         // Keep the reverse direction in lockstep (#36).
         self.queue_item_to_transfer
             .lock()
-            .expect("queue_item_to_transfer lock poisoned")
+            .unwrap_or_else(|poisoned| poisoned.into_inner())
             .insert(item_id, transfer_id);
     }
 
@@ -782,7 +884,7 @@ impl GuiState {
     pub fn queue_item_for_transfer(&self, transfer_id: TransferId) -> Option<u64> {
         self.queue_item_of_transfer
             .lock()
-            .expect("queue_item_of_transfer lock poisoned")
+            .unwrap_or_else(|poisoned| poisoned.into_inner())
             .get(&transfer_id)
             .copied()
     }
@@ -792,7 +894,7 @@ impl GuiState {
         // O(1) reverse lookup via the mirrored map (#36).
         self.queue_item_to_transfer
             .lock()
-            .expect("queue_item_to_transfer lock poisoned")
+            .unwrap_or_else(|poisoned| poisoned.into_inner())
             .get(&item_id)
             .copied()
     }
@@ -805,7 +907,10 @@ impl GuiState {
     /// instead of into a dead queue entry. An active item keeps its mappings until its
     /// late report arrives; the core retains it until then.
     pub fn cancel_queue_item(&self, item_id: u64) -> bool {
-        let mut queue = self.queue.lock().expect("queue lock poisoned");
+        let mut queue = self
+            .queue
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner());
         // `is_pending` items are the ones `cancel` deletes outright (queued / awaiting
         // retry); only those never reached the manager and owe no completion.
         let discarded = queue
@@ -828,12 +933,12 @@ impl GuiState {
         if let Some(transfer_id) = self
             .queue_item_to_transfer
             .lock()
-            .expect("queue_item_to_transfer lock poisoned")
+            .unwrap_or_else(|poisoned| poisoned.into_inner())
             .remove(&item_id)
         {
             self.queue_item_of_transfer
                 .lock()
-                .expect("queue_item_of_transfer lock poisoned")
+                .unwrap_or_else(|poisoned| poisoned.into_inner())
                 .remove(&transfer_id);
             self.release_transfer(transfer_id);
         }
@@ -852,7 +957,10 @@ impl GuiState {
         item_id: u64,
         result: Result<(), String>,
     ) -> Option<(QueueItem, TransferId)> {
-        let mut queue = self.queue.lock().expect("queue lock poisoned");
+        let mut queue = self
+            .queue
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner());
         // Remember the session before reporting: after `report` the item may be Done or
         // Cancelled and no longer locatable by id alone.
         let session_id = queue
@@ -875,7 +983,7 @@ impl GuiState {
             let transfer_id = self
                 .queue_item_to_transfer
                 .lock()
-                .expect("queue_item_to_transfer lock poisoned")
+                .unwrap_or_else(|poisoned| poisoned.into_inner())
                 .get(&next_id)
                 .copied()?;
             Some((item, transfer_id))
@@ -894,7 +1002,7 @@ impl GuiState {
         if let Some(manager) = self
             .sftp
             .lock()
-            .expect("sftp lock poisoned")
+            .unwrap_or_else(|poisoned| poisoned.into_inner())
             .get(&session_id)
         {
             manager.cancel();
@@ -908,7 +1016,7 @@ impl GuiState {
         if let Some(manager) = self
             .sftp
             .lock()
-            .expect("sftp lock poisoned")
+            .unwrap_or_else(|poisoned| poisoned.into_inner())
             .get(&session_id)
         {
             manager.cancel_scan();
@@ -921,7 +1029,7 @@ impl GuiState {
         let id = self.next_transfer_id.fetch_add(1, Ordering::Relaxed) + 1;
         self.transfer_owner
             .lock()
-            .expect("transfer_owner lock poisoned")
+            .unwrap_or_else(|poisoned| poisoned.into_inner())
             .insert(id, session_id);
         id
     }
@@ -932,7 +1040,7 @@ impl GuiState {
     pub fn release_transfer(&self, transfer_id: TransferId) {
         self.transfer_owner
             .lock()
-            .expect("transfer_owner lock poisoned")
+            .unwrap_or_else(|poisoned| poisoned.into_inner())
             .remove(&transfer_id);
     }
 
@@ -940,7 +1048,7 @@ impl GuiState {
     pub fn transfer_session(&self, transfer_id: TransferId) -> Option<SessionId> {
         self.transfer_owner
             .lock()
-            .expect("transfer_owner lock poisoned")
+            .unwrap_or_else(|poisoned| poisoned.into_inner())
             .get(&transfer_id)
             .copied()
     }
@@ -953,7 +1061,7 @@ impl GuiState {
         if let Some(manager) = self
             .sftp
             .lock()
-            .expect("sftp lock poisoned")
+            .unwrap_or_else(|poisoned| poisoned.into_inner())
             .remove(&session_id)
         {
             manager.disconnect();
@@ -961,7 +1069,7 @@ impl GuiState {
         let owned: Vec<TransferId> = self
             .transfer_owner
             .lock()
-            .expect("transfer_owner lock poisoned")
+            .unwrap_or_else(|poisoned| poisoned.into_inner())
             .iter()
             .filter(|(_, owner)| **owner == session_id)
             .map(|(transfer_id, _)| *transfer_id)
@@ -969,24 +1077,27 @@ impl GuiState {
         for transfer_id in owned {
             self.transfer_owner
                 .lock()
-                .expect("transfer_owner lock poisoned")
+                .unwrap_or_else(|poisoned| poisoned.into_inner())
                 .remove(&transfer_id);
             // Follow the queue routing through both directions when registered (#36).
             if let Some(item_id) = self
                 .queue_item_of_transfer
                 .lock()
-                .expect("queue_item_of_transfer lock poisoned")
+                .unwrap_or_else(|poisoned| poisoned.into_inner())
                 .remove(&transfer_id)
             {
                 self.queue_item_to_transfer
                     .lock()
-                    .expect("queue_item_to_transfer lock poisoned")
+                    .unwrap_or_else(|poisoned| poisoned.into_inner())
                     .remove(&item_id);
             }
         }
         // Cancel this session's queued transfers (issue #12). report() on a cancelled
         // id is a no-op, so the in-flight task can finish without panicking.
-        let mut queue = self.queue.lock().expect("queue lock poisoned");
+        let mut queue = self
+            .queue
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner());
         let ids: Vec<u64> = queue
             .items_for_session(session_id)
             .into_iter()
@@ -1571,7 +1682,10 @@ mod tests {
         vault
             .initialize("master-password")
             .expect("initialize vault");
-        *state.vault_handle().lock().expect("vault lock poisoned") = Some(vault);
+        *state
+            .vault_handle()
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner()) = Some(vault);
         state
     }
 
@@ -1609,7 +1723,9 @@ mod tests {
         // next unlock — a rename must not orphan or drop it either way.
         {
             let handle = state.vault_handle();
-            let mut slot = handle.lock().expect("vault lock poisoned");
+            let mut slot = handle
+                .lock()
+                .unwrap_or_else(|poisoned| poisoned.into_inner());
             slot.as_mut()
                 .expect("vault present")
                 .unlock("master-password")
