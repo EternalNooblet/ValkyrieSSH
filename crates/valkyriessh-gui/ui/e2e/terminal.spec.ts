@@ -238,6 +238,25 @@ test('global terminal background updates a live terminal and resets', async ({ p
   await page.getByTitle('Terminal on web-1').click();
   await expect(page.locator('.xterm-rows')).toContainText('valkyriessh-ready');
 
+  // The wrapper carries the chosen background; xterm's own layers must not paint over
+  // it. xterm.css gives the legacy .xterm-viewport an opaque #000 background, which
+  // would hide the wrapper everywhere except its padding.
+  const xtermLayerBackgrounds = () =>
+    page.evaluate(() => {
+      const root = Array.from(document.querySelectorAll('.xterm')).find(
+        (candidate) => candidate.getClientRects().length > 0
+      );
+      const bg = (selector: string) => {
+        const el = root?.querySelector<HTMLElement>(selector);
+        return el ? getComputedStyle(el).backgroundColor : '';
+      };
+      return [bg('.xterm-viewport'), bg('.xterm-scrollable-element')];
+    });
+  await expect.poll(xtermLayerBackgrounds).toEqual([
+    'rgba(0, 0, 0, 0)',
+    'rgba(0, 0, 0, 0)'
+  ]);
+
   const terminalBg = () =>
     page.evaluate(() => {
       const root = Array.from(document.querySelectorAll('.xterm')).find(
