@@ -151,12 +151,12 @@ The core `DeviceVaultLayer` is implemented, but this is not yet end-to-end Andro
 
 | Phase | Scope | Status |
 |---|---|---|
-| A — framework spike | Android-first Tauri build, signed APK pipeline and runtime feasibility | **partial** — cross-compile/APK packaging shipped; in-repo JNI wiring + Keystore invalidation propagation landed (#181); physical-device runtime proof remains open (#182) |
+| A — framework spike | Android-first Tauri build, signed APK pipeline and runtime feasibility | **shipped except hardware proof** — cross-compile/APK packaging + in-repo JNI wiring + Keystore invalidation propagation (#181); WorkManager background sync surviving kill/reboot (#185, #169 remainder); release APK signing verified on v2.9.0 (CN=ValkyrieSSH Release). Only the four-item physical-device checklist in #182's closing comment remains — it needs a real phone |
 | B — v0 host browser | phone lists synced hosts read-only, decrypt locally with sync passphrase | gated on A |
 | C — v1 connect | interactive sessions via core russh; keystore keys; orientation/keyboard UX | gated on A+B |
 | D — v2 convenience | background checks, reconnect, notifications | gated on C; explicitly speculative |
 
-## 6. Cloud-sync status (updated 2026-12-18)
+## 6. Cloud-sync status (updated 2026-12-19)
 
 The earlier deferred cloud-sync work is now delivered: WebDAV remote-manifest
 mirroring uses conditional writes and bounded re-merge (#102); vault-reference
@@ -165,18 +165,22 @@ apply (#151); outgoing push preview is fingerprint-bound (#170); and encrypted
 restore history is available after successful pushes. See
 [cloud-sync.md](cloud-sync.md) for the current implementation.
 
-The remaining mobile-specific gap is durable Android background scheduling.
-The current periodic push is an in-process timer and can stop when Android
-backgrounds or kills the process. WorkManager integration, secure persistence
-of the session key (only with explicit opt-in), and physical-device validation
-remain open work: the assessment is recorded in [#169](https://github.com/mwbreur/ValkyrieSSH/issues/169)
-(closed) and device verification is tracked in [#182](https://github.com/mwbreur/ValkyrieSSH/issues/182).
+The former mobile-specific gap — durable Android background scheduling — is
+delivered: periodic sync rounds run under WorkManager (network-gated, 15-minute
+floor) and survive leaving the app, process death and reboots (#185, closing the
+#169 remainder). The session key can be sealed in the Android Keystore with
+explicit opt-in, and toggling persistence off deletes it. What remains is only
+physical-device validation: sideload a release APK and run the four-checklist in
+[#182](https://github.com/mwbreur/ValkyrieSSH/issues/182)'s closing comment
+(force-stop + reboot round, key deletion on opt-out, airplane-mode retry).
 
 ## 7. Issue lifecycle
 
-Issue #67 stays **open** as the umbrella until a mobile app ships (or the owner
-decides to park it); the cloud-sync half is already delivered under #66. Progress
-on each phase is tracked by the sub-issues listed above, which reference this doc.
+Issue #67 is **closed (completed, 2026-12-16)**: its cloud-sync half shipped under
+#66 and the last mobile-specific remainder (OS-scheduled background sync) shipped
+via #185. A future Phase-B companion app would open a fresh issue rather than
+reopen the umbrella. Progress on each phase is tracked by the sub-issues listed
+above, which reference this doc.
 
 ## 8. Repository topology decision (recorded with issue #96 phase 2)
 
