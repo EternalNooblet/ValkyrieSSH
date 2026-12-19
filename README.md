@@ -23,6 +23,7 @@
 **[TUI version](#the-tui-version)** •
 **[Documentation](docs/README.md)** •
 **[User wiki](docs/wiki/Home.md)** •
+**[Enterprise roadmap](docs/wiki/Enterprise-Roadmap.md)** •
 **[Credits](#credits--upstream)**
 
 </div>
@@ -63,6 +64,16 @@ No account, no login screen, no telemetry. The app opens with an empty dashboard
 - **Android:** tag-triggered releases are configured to attach a V2-signed `Valkyriessh(<version>).apk` for arm64-v8a. This is experimental sideload distribution, not a Play Store release. Only releases that have actually completed publishing will have an APK attached; see the [Android guide](docs/wiki/Android.md).
 
 ---
+
+## Enterprise direction (in development)
+
+ValkyrieSSH is being designed to retain its **local-first Community / Personal experience** while adding an optional self-hosted Enterprise mode for organizations. Planned capabilities include SSO, team and host-level permissions, centrally enforced security policies, auditable approvals, shared credential-provider integrations and staged fleet operations.
+
+**These enterprise capabilities are roadmap items, not currently shipped features.** The current local encrypted vault, optional encrypted config sync and local fleet operations do not provide centralized identity, tenant isolation or organization-wide governance.
+
+- [Enterprise user roadmap](docs/wiki/Enterprise-Roadmap.md)
+- [Engineering architecture and release gates](docs/design/enterprise-architecture.md)
+- [Enterprise tracking issue #229](https://github.com/mwbreur/ValkyrieSSH/issues/229)
 
 ## What it does
 
