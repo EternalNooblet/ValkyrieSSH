@@ -65,15 +65,17 @@ No account, no login screen, no telemetry. The app opens with an empty dashboard
 
 ---
 
-## Enterprise direction (in development)
+## Enterprise direction (design recorded, implementation parked)
 
-ValkyrieSSH is being designed to retain its **local-first Community / Personal experience** while adding an optional self-hosted Enterprise mode for organizations. Planned capabilities include SSO, team and host-level permissions, centrally enforced security policies, auditable approvals, shared credential-provider integrations and staged fleet operations.
+ValkyrieSSH retains its **local-first Community / Personal experience**. An optional self-hosted Enterprise mode has been **designed and documented, but its implementation is parked** — the design records propose SSO, team and host-level permissions, centrally enforced security policies, auditable approvals, shared credential-provider integrations and staged fleet operations as future work only.
 
-**These enterprise capabilities are roadmap items, not currently shipped features.** The current local encrypted vault, optional encrypted config sync and local fleet operations do not provide centralized identity, tenant isolation or organization-wide governance.
+**No enterprise capabilities are shipped or promised.** The current local encrypted vault, optional encrypted config sync and local fleet operations do not provide centralized identity, tenant isolation or organization-wide governance.
 
 - [Enterprise user roadmap](docs/wiki/Enterprise-Roadmap.md)
 - [Engineering architecture and release gates](docs/design/enterprise-architecture.md)
-- [Enterprise tracking issue #229](https://github.com/mwbreur/ValkyrieSSH/issues/229)
+- [ADR-001: enterprise control-plane decisions](docs/design/enterprise-control-plane-adr.md)
+- [GUI information-architecture specification](docs/design/gui-information-architecture.md)
+- [Epic #229 — closed 2026-12-19 with disposition: design phase shipped, implementation parked; reopen to resume planning](https://github.com/mwbreur/ValkyrieSSH/issues/229)
 
 ## What it does
 
@@ -150,7 +152,7 @@ Drop an empty marker file — `VSK-PORTRABLE.txt` or `Portable.dat` — next to 
 ### Android app (experimental sideload build)
 The tag-driven Android workflow is configured to build an **arm64-v8a RELEASE APK** and attach the V2-signed `Valkyriessh(<version>).apk` to its matching GitHub Release. Download the APK from a successfully published release and sideload it; releases use the same signing key so updates can install over the previous build. This is an experimental sideload distribution, not a Play Store release. The phone shell runs edge-to-edge with safe-area-aware chrome — dialogs, the command palette and banners clear the status and gesture bars — and the host editor, SFTP dialogs and settings adapt to narrow screens. Launcher and packaged icons are rendered from the 512 px ValkyrieSSH brand master.
 
-**Current Android limits:** CI cross-compilation and APK packaging/signing are automated, but full physical-device acceptance is still outstanding ([mobile roadmap](design/mobile-companion.md)). Cloud sync now runs on an OS schedule (WorkManager): rounds survive the app being backgrounded or killed and phone reboots, and the opt-in **Keep the session key** toggle (Settings › Cloud sync) lets them run with the GUI closed; imports stay a manual preview → confirm. Those paths plus the hardware-backed vault (`DeviceVaultLayer`, startup JNI init and Keystore invalidation propagation shipped in PR 181) still need physical-device proof — the tracking issues are closed, but their hardware checklists are user-side. Do not treat the current Android vault as fully hardware-backed or biometric-protected; the password-based encrypted file vault remains the recovery/source-of-truth path.
+**Current Android limits:** CI cross-compilation and APK packaging/signing are automated, but full physical-device acceptance is still outstanding ([mobile roadmap](docs/design/mobile-companion.md)). Cloud sync now runs on an OS schedule (WorkManager): rounds survive the app being backgrounded or killed and phone reboots, and the opt-in **Keep the session key** toggle (Settings › Cloud sync) lets them run with the GUI closed; imports stay a manual preview → confirm. Those paths plus the hardware-backed vault (`DeviceVaultLayer`, startup JNI init and Keystore invalidation propagation shipped in PR 181) still need physical-device proof — the tracking issues are closed, but their hardware checklists are user-side. Do not treat the current Android vault as fully hardware-backed or biometric-protected; the password-based encrypted file vault remains the recovery/source-of-truth path.
 
 ---
 

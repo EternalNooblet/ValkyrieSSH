@@ -86,4 +86,4 @@ The specific decisions this plan waits on are recorded in [ADR-001: enterprise c
 
 ## Status and contribution
 
-The roadmap is tracked in [issue #229](https://github.com/mwbreur/ValkyrieSSH/issues/229). Feature tickets and dependencies are linked from that issue. Proposed architecture is not a promise of implementation; decisions must be reviewed before code is written.
+The roadmap epic was [issue #229](https://github.com/mwbreur/ValkyrieSSH/issues/229), closed on 2026-12-19 with an honest disposition rather than delivery claims: the **design phase shipped to main** (enterprise architecture plan, ADR-001 control-plane decisions, GUI information-architecture specification) and **implementation is parked** — no enterprise capabilities are promised. The feature tickets #231–#236 were closed as deferred/descoped with per-ticket scope notes and re-entry paths via ADR §15. Reopen epic #229 to resume planning. Proposed architecture is not a promise of implementation; decisions must be reviewed before code is written.
