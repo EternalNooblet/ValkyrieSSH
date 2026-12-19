@@ -435,7 +435,11 @@ jobs:
         id: changelog
         run: |
           VERSION="${GITHUB_REF_NAME#v}"   # strip the leading "v" from the tag
-          BODY=$(awk "/^## ${VERSION} /{found=1; next} found && (/^## /||/^---\$/{exit} found{print}" CHANGELOG.md)
+          # index()-prefix match instead of a dynamic regex: the old program had an
+          # unbalanced parenthesis (syntax error under every awk, incl. mawk on the
+          # ubuntu runner), so no tag ever extracted a body. Literal match also avoids
+          # "." wildcarding the version dots. Verified with GNU awk AND mawk locally.
+          BODY=$(awk -v ver="$VERSION" '!found && index($0, "## " ver) == 1 { found = 1; next } found && (index($0, "## ") == 1 || $0 == "---") { exit } found { print }' CHANGELOG.md)
           # #205: a tag whose CHANGELOG.md has no matching heading used to
           # publish an empty release body silently; fail loudly instead.
           if [ -z "$BODY" ]; then
