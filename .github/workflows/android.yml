@@ -292,6 +292,14 @@ jobs:
                 REL="--release"
               fi
               ;;
+            *)
+              # Tauri >=2.13 defaults `android build` to RELEASE — the debug
+              # variant needs an explicit flag (probed so CLIs without it, if
+              # any, keep the release default instead of erroring).
+              if cargo tauri android build --help 2>&1 | grep -q -- '--debug'; then
+                REL="-d"
+              fi
+              ;;
           esac
           cargo tauri android build $REL --target aarch64
           find gen/android/app/build/outputs -name '*.apk' -exec ls -la {} \;
